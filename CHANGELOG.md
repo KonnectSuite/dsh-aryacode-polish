@@ -12,6 +12,10 @@
   Windows, Node 24) and an Ubuntu guard that fails when the committed
   `lib/client.js` is stale.
 
+- **No install-time lifecycle.** `prepack` is removed: pnpm would run it while
+  fetching a `github:` dependency and refuse the install until the package is
+  allowlisted. `scripts/release-git.mjs` still rebuilds the client before tagging.
+
 ## [0.120.0] - 2026-11-21
 
 ### Added

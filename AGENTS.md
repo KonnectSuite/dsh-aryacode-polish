@@ -61,5 +61,7 @@ is no npm publish and no catalogue step. The central market card stays frozen at
 0.120.0; never hand-edit `data/arya-plugins.json`.
 
 A version bump, the `CHANGELOG.md` section and the `(vX.Y.Z)` commit subject land
-together, and the tree must be clean. `npm pack --dry-run` is the packaging check;
-`prepack` rebuilds the client, but the release script already ran that build.
+together, and the tree must be clean. `npm pack --dry-run` is the packaging check.
+There is no `prepack` or `prepare` lifecycle: pnpm would run it while fetching a
+`github:` dependency and refuse the install until the package is allowlisted. The
+release script rebuilds the client explicitly.
