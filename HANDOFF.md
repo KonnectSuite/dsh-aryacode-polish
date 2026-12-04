@@ -38,7 +38,11 @@ and how to release. `README.md` is the user-facing story and lists every switch;
   the dependency stayed the bare `github:` spec, the lockfile resolved
   `https://codeload.github.com/KonnectSuite/dsh-aryacode-polish/tar.gz/26b40d1a2c8e88ad802a3ba8063e02b0fd9555c0`
   (`26b40d1`, `main` at install time), and `--dump-config` composed the `polish`
-  row. The update check is the same remove/add pair after the next commit.
+  row. The update check was the same remove/add pair after the next commit: it
+  resolved
+  `https://codeload.github.com/KonnectSuite/dsh-aryacode-polish/tar.gz/8a1a3955068ab4a9b0832e6ef292efaa129e6cf7`
+  (`8a1a395`), so the lockfile moved `26b40d1` → `8a1a395` with the dependency
+  unchanged.
 - **Not preseeded into the AryaCode installer**, by the user's decision: the
   installer ships the market, the better sidebar and the engineering bundle;
   polish and local-llm are market-only, so users install and update them from the
