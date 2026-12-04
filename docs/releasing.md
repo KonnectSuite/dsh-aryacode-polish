@@ -1,77 +1,64 @@
 # Releasing a plugin (and making it appear)
 
-A release has **four** independent steps, and three of them can silently look
-"already done". This page is the checklist; `scripts/release.mjs` runs steps 1–3
-mechanically.
+A release is a **git tag**, not an npm upload. `scripts/release-git.mjs` does the
+whole thing; the steps below are what it does, in order, and how to verify each.
 
 | # | Step | Where it lives | What "done" looks like |
 |---|------|----------------|------------------------|
-| 1 | Publish the version | npm registry | `npm view <pkg>@<ver> version` answers the version, and a **cold-cache** `npm pack` downloads it |
-| 2 | Install that version | the profile | `profiles/<name>/package.json` and `pnpm-lock.yaml` both name the version |
+| 1 | Tag the release | the repository | `v<version>` exists on `origin`, `package.json` and the newest `CHANGELOG.md` heading agree, and the GitHub Release carries the tarball + sha256 |
+| 2 | Install that tag | the profile | the dependency is `github:KonnectSuite/dsh-aryacode-polish` and `pnpm-lock.yaml` records the commit the tag points at |
 | 3 | Reload the host | the running app | the plugin's host code is the new one (a page reload does **not** do this) |
 | 4 | Reload the page | the browser window | the client bundle is the new one (a host reload does **not** do this) |
 
-Most "it published but nothing changed" reports are step 2: publishing to npm
-changes nothing on any machine until that machine installs the version.
+Most "it released but nothing changed" reports are step 2: a tag changes nothing
+on any machine until that machine installs the new commit.
 
-## 1. Publish
-
-```bash
-node scripts/release.mjs --minor --note docs/release-notes-0.115.0.md --title "MCP servers in the sidebar"
-```
-
-What it does, in order: preflight (clean tree, on `main`, npm authenticated),
-bump `package.json`, prepend the `CHANGELOG.md` section, rebuild
-`lib/client.js`, run every `test/*.spec.mjs` file in-process, commit, push,
-`npm publish --access public`, then poll the registry until the version resolves.
-
-Two registry behaviours to know:
-
-- **`202` staging.** npm accepts the upload and answers
-  `Your package is being processed and may take a few minutes`. The version can
-  be 404 for one to three minutes before it appears. That is normal; the script
-  waits it out. Do not conclude the publish failed.
-- **`409 Cannot publish over previously staged version`.** The same version is
-  already in the queue. It is not an error to fix by bumping again — poll until
-  it resolves. Only bump when `npm view <pkg>@<ver>` shows a *different* body
-  than yours.
-
-Verify without trusting your own client:
+## 1. Tag it
 
 ```bash
-npm view <pkg>@<ver> version dist.tarball dist.shasum
-mkdir -p /tmp/x && cd /tmp/x && npm pack <pkg>@<ver> --cache ./cache --prefer-online
+node scripts/release-git.mjs 0.121.0
 ```
 
-A cold-cache `pack` is the only proof that a stranger can install it. A plain
-`Invoke-WebRequest`/`curl` against the tarball URL can answer `404` for a
-published version; that is a client quirk, not a missing package.
+It runs, in order: preflight (clean tree, on `main`, new version, unused local and
+remote tag, a `## [0.121.0]` changelog section, no existing GitHub Release), bump
+`package.json`, rebuild `lib/client.js`, run every `test/*.spec.mjs` file, commit
+the source and the rebuilt `lib/`, tag `v0.121.0`, push the tag then `main`, pack
+the tarball, and create the GitHub Release with the tarball and its sha256.
+
+The payload is committed on purpose: `lib/index.js`, `lib/client.js` and
+`lib/index.d.ts` are what a `github:` install runs. CI fails when the committed
+`lib/client.js` differs from a fresh build, so a source change cannot ship stale
+bytes.
+
+There is no `npm publish` and no market catalogue step. The central market card
+stays frozen at **0.120.0**, the last npm version; it does not see later tags.
 
 ## 2. Install it on a machine
 
 **Never copy files into `node_modules` by hand.** It works until the next
 `pnpm install` or app start reverts it, and it leaves `package.json` claiming the
-old version — which is why a card can read the old number while the files are
-new, or the reverse.
+old commit — which is why a card can read one version while the files are another.
 
-Use the plugin manager, or pnpm with the app's own pnpm:
+Use the plugin manager, or the app's own pnpm:
 
 ```powershell
 cd $env:USERPROFILE\.aryacode\profiles\desktop
-node "C:\Users\<you>\AppData\Local\Programs\AryaCode\resources\runtime\primary-runtime\dependencies\pnpm\bin\pnpm.mjs" add "@scope/pkg@<ver>" --save-exact
+node "C:\Users\<you>\AppData\Local\Programs\AryaCode\resources\runtime\primary-runtime\dependencies\pnpm\bin\pnpm.mjs" add github:KonnectSuite/dsh-aryacode-polish
 ```
 
-`--save-exact` matters. A profile that pins `"0.114.0"` (no caret) is **up to
-date** by definition, and the market's "Up to date" chip is telling the truth:
-it compares what is installed against what the registry publishes, so it will
-offer the update, but the *pin* never moves on its own.
+The bare spec follows `main` when it is installed and is then pinned to the
+resolved commit in `pnpm-lock.yaml`. That pin is why an update is **remove plus
+install again**: the generic **Update** action only understands registry
+installs, and `pnpm update` will not move a `github:` dependency to a newer main
+on its own. To pin a tag deliberately, install
+`github:KonnectSuite/dsh-aryacode-polish#v0.121.0`.
 
 Verify the install, not the intention:
 
 ```powershell
-(Get-Content .\node_modules\@scope\pkg\package.json -Raw | ConvertFrom-Json).version
-Select-String .\package.json -Pattern <pkg>          # the pin
-Select-String .\pnpm-lock.yaml -Pattern <pkg> -Context 0,2
+(Get-Content .\node_modules\@aryacode\dsh-aryacode-polish\package.json -Raw | ConvertFrom-Json).version
+Select-String .\package.json -Pattern 'dsh-aryacode-polish'          # the bare github spec
+Select-String .\pnpm-lock.yaml -Pattern 'dsh-aryacode-polish' -Context 0,4   # the commit
 ```
 
 After installing, the app needs a **restart or a plugin reload** for host code
@@ -79,29 +66,21 @@ After installing, the app needs a **restart or a plugin reload** for host code
 (`lib/client.js`). They are separate loads: a page reload alone leaves the old
 host, and a plugin reload alone leaves the old bundle in the open window.
 
-## 3. Make the market card show it
+## 3. What the market card shows
 
-The market caches its update answers **in the host process** for 30 minutes
-(`UPDATES_TTL_MS` in `@aryacode/dsh-arya-market/lib/updates.js`), and only an
-install or a host restart clears that cache. So, in order:
-
-1. Reload the page — the installed version on the card is read fresh.
-2. If the card still says "Up to date" for a version you just published, it is
-   the 30-minute cache, not your publish. Restart the app, or wait it out.
-3. If it still offers nothing, install with pnpm (step 2). The card will then
-   read the new installed version on the next page load.
+The central card is frozen at 0.120.0. It installs that npm version and will not
+offer a newer tag. That is expected, not a stale cache: install from GitHub main
+for anything newer.
 
 ## Symptom → cause
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Card shows the version you installed, "Up to date" | expected — you are current | nothing |
-| Card shows an **old** version after a successful install | page loaded before the install | reload the page |
-| Card shows "Up to date" while npm has a newer version | 30-minute host cache | restart the app, or wait |
+| Card still shows 0.120.0 | the card is frozen at the last npm release | install from GitHub main |
 | New sidebar row / settings page missing | the open window still runs the old `lib/client.js` | reload the page |
 | Route answers `Unknown action "..."` | the host still runs the old module; the client is new | reload the plugin (Plugins switch off/on) or restart |
-| Card reads the old version but the files are new | files were hand-copied; `package.json` still pins the old one | install with pnpm, `--save-exact` |
-| Publish "succeeded" but `npm view` 404s | npm is still processing a staged upload | wait 1–3 min, poll again |
+| Card reads the old version but the files are new | files were hand-copied; `package.json` still names the old commit | reinstall with the plugin manager |
+| A new tag exists but the profile did not move | remove+reinstall was skipped, or the lockfile still pins the old commit | remove the bundle, add the bare `github:` spec again, reload |
 
 ## Why hand-copying is the recurring bug
 

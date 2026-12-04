@@ -5,6 +5,13 @@ briefing for whoever picks it up next: what exists, which contracts cost time,
 and how to release. `README.md` is the user-facing story and lists every switch;
 `docs/` carries the per-feature detail.
 
+> **Current distribution (2026-12-04): GitHub main, no npm publish.** Installs
+> use `github:KonnectSuite/dsh-aryacode-polish`; `lib/` is committed; a release is
+> `scripts/release-git.mjs <x.y.z>`, which tags and creates a GitHub Release.
+> Updates are remove-and-reinstall. The central market card stays frozen at
+> 0.120.0, the last npm version. Anything below describing npm `latest` or a
+> publish step is history.
+
 ## State
 
 - Harness: verified on AryaCode **0.2.2-alpha.2** (build
@@ -12,7 +19,7 @@ and how to release. `README.md` is the user-facing story and lists every switch;
   packaged profile, activation `live`, no import or duplicate-factory error, and
   the tree, icon filter and footer all render. `dsh.engines.dsh` still declares
   `^0.2.1-rc.3`, which excludes a 0.2.2 prerelease; widen it next release.
-- Repo: `C:\Users\KNPhu\.arya\github\KonnectSuite\dsh-aryacode-polish` —
+- Repo: `C:\Users\KNPhu\AryaCode\KonnectSuite\dsh-aryacode-polish` —
   **public**, `main`, clean. HEAD `e6a770b` (the trashed row leaves the tree
   right away), on top of `b3deaca` (the session trash), `303e96e` (the row menu
   closes when a shipped row acts) and `ab60f86` (the panel-capture fix), on top of
@@ -20,18 +27,12 @@ and how to release. `README.md` is the user-facing story and lists every switch;
   a green dot when done, the folder emoji"), `6bc2faf` (footer status line),
   `3160def` (glyph colour, icon filter, row menu that keeps its slot) and
   `55e5969`.
-- Package: `@aryacode/dsh-aryacode-polish`. Current version **0.108.1**
-  (0.103.0 the Compaction dashboard, 0.101.0 the Arya Standard preset, 0.104.2 the
-  preset's engine fix, 0.105.x the MCP servers page, 0.108.0 the session trash,
-  0.108.1 the live refresh after a trash).
-- Distribution: npm `latest` = 0.108.1 (published 2026-11-01T02:03Z, tarball
-  sha256 `17e5f2dabcb2026b5136656ae7e4702cc32a2811ba507a09e5b0833c33675c5f`) **and** the
-  Arya Plugin Market (`KonnectSuite/dsh-arya-market`, branch `catalog`, entry
-  `arya: true`, tarball on `registry.npmjs.org`). A market install lands as a
-  digest-named tarball under `<profile>/.dsh-market/releases/`, adds itself to
-  `dsh.profile.bundles`, and its surfaces mount after a restart. The published
-  `lib/client.js` is byte-identical to the verified repo build
-  (ac323df276f63e206d8a115d46b7f5024ca8fdf27d8cea2baec96e190c54862e).
+- Package: `@aryacode/dsh-aryacode-polish`. Current version **0.120.0**.
+- Distribution: **GitHub main** since 2026-12-04. The last npm release is 0.120.0
+  and the central market card is frozen at it. `lib/` is committed and a release
+  is a `v<version>` tag plus a GitHub Release from `scripts/release-git.mjs`.
+  The profile records `github:KonnectSuite/dsh-aryacode-polish` and pins the
+  resolved commit in `pnpm-lock.yaml`; updating is remove-and-reinstall.
 - **Not preseeded into the AryaCode installer**, by the user's decision: the
   installer ships the market, the better sidebar and the engineering bundle;
   polish and local-llm are market-only, so users install and update them from the
@@ -230,26 +231,24 @@ pnpm run start:web -- --no-open      # print the token URL from the output
 
 ## Release
 
+From a clean `main`, with the version under `## [<version>]` in `CHANGELOG.md`:
+
 ```powershell
-cd C:\Users\KNPhu\.arya\github\KonnectSuite\dsh-market
-node scripts/publish-arya-catalog.mjs --pull          # FIRST — otherwise the record is lost
-node scripts/publish-arya-release.mjs --npm <version> `
-  --source KonnectSuite/dsh-aryacode-polish `
-  --description "<en>" --description-zh "<zh>" --publish
-node scripts/publish-arya-catalog.mjs --push
+node scripts/release-git.mjs <version>
 ```
 
-- `--tarball <tgz>` also works (a GitHub release asset instead of the registry).
-  The scripts refuse any archive whose manifest lacks `dsh.bundle.patch`.
-- Order matters: `--pull` after a release record **overwrites it** and `--push`
-  then reports "nothing to publish". Pull, release, push.
-- Verify afterwards from the remote, not from the working copy:
-  `gh api repos/KonnectSuite/dsh-arya-market/contents/data/arya-plugins.json?ref=catalog -H "Accept: application/vnd.github.raw"`.
-  `raw.githubusercontent.com` caches for a few minutes.
-- The old `publish_catalog.py` in `AryaAI\Fixes\aryastrata-tune` cannot create a
-  first-time entry (`StopIteration`) and is superseded by the scripts above.
-- Tell the user to quit and reopen AryaCode after a release; the market registry is
-  cached in the running process.
+It bumps, rebuilds `lib/client.js`, runs every spec, commits source + payload,
+tags `v<version>`, pushes the tag and `main`, packs the tarball, and creates the
+GitHub Release with the tarball and sha256. There is no npm publish. Verify from
+the remote with `gh release view v<version>` and
+`git ls-remote --tags origin v<version>`.
+
+## Market (frozen)
+
+The central market card is frozen at 0.120.0. Do not run the market publish
+scripts for a git tag, and never hand-edit `data/arya-plugins.json`. The profile
+installs from `github:KonnectSuite/dsh-aryacode-polish`; the market card is only
+the fallback for the last npm version.
 
 ## Open items
 

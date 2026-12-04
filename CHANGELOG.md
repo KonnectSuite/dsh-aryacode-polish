@@ -1,3 +1,17 @@
+## [Unreleased]
+
+### Changed
+
+- **Distribution moved from npm to GitHub main.** `lib/` was already tracked;
+  installs now use `github:KonnectSuite/dsh-aryacode-polish` and updates are
+  remove-and-reinstall, because the generic **Update** action only reads the npm
+  registry and a bare `github:` dependency is pinned in the lockfile.
+  `scripts/release.mjs` (npm publish) is replaced by `scripts/release-git.mjs`,
+  which tags `v<version>`, pushes, and creates a GitHub Release with a tarball and
+  sha256. The central market card stays frozen at 0.120.0. Added CI (Ubuntu +
+  Windows, Node 24) and an Ubuntu guard that fails when the committed
+  `lib/client.js` is stale.
+
 ## [0.120.0] - 2026-11-21
 
 ### Added

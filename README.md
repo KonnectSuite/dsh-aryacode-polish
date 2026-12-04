@@ -185,9 +185,26 @@ why the plugin alternatives were rejected are in
 
 ## Install
 
-From the AryaCode Plugins market: open the market, find **AryaCode Polish**,
-install, then quit and reopen AryaCode — the market registry is cached in the
-running process.
+From GitHub main — the normal route:
+
+```bash
+dsh plugin --profile web add github:KonnectSuite/dsh-aryacode-polish
+```
+
+The profile records that bare spec in `package.json` and pins the resolved commit
+in `pnpm-lock.yaml`; the plugin also has to be listed under `dsh.profile.bundles`
+or it never loads. Installing from a git source needs no Node on your side beyond
+what DSH itself runs on.
+
+**Updating** is remove plus install again. The generic **Update** action only
+understands registry installs, and a bare `github:` spec is resolved from the
+lockfile, so neither it nor `pnpm update` moves the plugin to a newer `main`.
+Remove the bundle from the profile, add it again, reload the host, then reload
+the page. To pin a known commit, install `github:KonnectSuite/dsh-aryacode-polish#<tag>`.
+
+The central AryaCode market card is frozen at **0.120.0**, the last version
+published to npm. It still installs that version; it does not see later `main`
+commits.
 
 Manual, for development only:
 
@@ -198,7 +215,7 @@ node --import tsx/esm apps/cli/src/bin.ts plugin --profile web add <path-to-tgz>
 ## Requirements
 
 - AryaCode `^0.2.1-rc.3`, verified additionally on **0.2.2-alpha.2** (build
-  `0.2.2-alpha.2.AryaCode.0.1.0`, 2026-10-28): installed from npm into a clean
+  `0.2.2-alpha.2.AryaCode.0.1.0`, 2026-10-28): installed into a clean
   packaged profile, loaded live, and drew the workspace tree, the icon filter and
   the footer line. The declared range (`dsh.engines.dsh`, `^0.2.1-rc.3`) predates
   the 0.2.2 line, so a 0.2.2 prerelease falls outside it; the next release should
