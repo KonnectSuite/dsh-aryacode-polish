@@ -1817,6 +1817,21 @@ function WorkspaceSourceFlow(props) {
     return () => document.removeEventListener('keydown', onKey)
   }, [enabled, props.open])
 
+  // The Shell keeps this occupant mounted between opens (the slot renders it
+  // every render and the flow hides itself with `open`), so anything a closed
+  // flow leaves behind is what the next open inherits. A successful pick used
+  // to leave `busy` true forever: the source rows came back disabled and the
+  // whole flow looked dead. Reset every transient when the flow closes.
+  React.useEffect(() => {
+    if (props.open !== true) return undefined
+    return () => {
+      setStep('menu')
+      setListing(undefined)
+      setError('')
+      setBusy(false)
+    }
+  }, [props.open])
+
   if (!enabled || props.open !== true) return null
 
   const fail = message => {
@@ -1904,7 +1919,7 @@ function WorkspaceSourceFlow(props) {
         'data-polish-source': 'machine',
         disabled: busy,
         onClick: chooseOnPc,
-        style: SOURCE_ROW_STYLE,
+        style: busy ? { ...SOURCE_ROW_STYLE, opacity: 0.55, cursor: 'not-allowed' } : SOURCE_ROW_STYLE,
         onMouseEnter: event => { event.currentTarget.style.background = 'var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,0.06))' },
         onMouseLeave: event => { event.currentTarget.style.background = 'transparent' },
       },
@@ -1916,7 +1931,7 @@ function WorkspaceSourceFlow(props) {
         'data-polish-source': 'github',
         disabled: busy,
         onClick: openGithub,
-        style: SOURCE_ROW_STYLE,
+        style: busy ? { ...SOURCE_ROW_STYLE, opacity: 0.55, cursor: 'not-allowed' } : SOURCE_ROW_STYLE,
         onMouseEnter: event => { event.currentTarget.style.background = 'var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,0.06))' },
         onMouseLeave: event => { event.currentTarget.style.background = 'transparent' },
       },

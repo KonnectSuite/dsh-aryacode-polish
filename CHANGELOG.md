@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.120.1] - 2026-12-07
 
 ### Changed
 
@@ -15,6 +15,18 @@
 - **No install-time lifecycle.** `prepack` is removed: pnpm would run it while
   fetching a `github:` dependency and refuse the install until the package is
   allowlisted. `scripts/release-git.mjs` still rebuilds the client before tagging.
+
+### Fixed
+
+- **The add-workspace flow works on every pass, not just the first.** The "+"
+  flow keeps its React instance mounted between opens — the Shell renders the
+  slot occupant every render and the flow hides itself with `open` — and a
+  successful "On this PC" pick left the flow's busy flag set forever. The next
+  open therefore showed both source rows ("On this PC", "GitHub repository…")
+  disabled, with no visual cue, so the flow looked dead after the first
+  workspace. The flow now resets its step, listing, error and busy state when
+  it closes, and a locked row shows an explicit disabled state instead of
+  looking clickable-but-dead.
 
 ## [0.120.0] - 2026-11-21
 

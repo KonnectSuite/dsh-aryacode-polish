@@ -259,6 +259,29 @@ test('the Workspaces "+" menu offers both sources and honours the flow contract'
   )
 })
 
+test('the add-workspace flow resets its transients when it closes', () => {
+  // The Shell renders the slot occupant every render and the flow hides itself
+  // with `open`, so the React instance survives between opens: anything a
+  // closed flow leaves behind is what the next open inherits. A successful
+  // pick used to leave `busy` true forever, and the source rows came back
+  // disabled — the flow looked dead after the first workspace.
+  const start = faceSource.indexOf('function WorkspaceSourceFlow(')
+  assert.ok(start >= 0, 'the flow is a named component in the source')
+  const end = faceSource.indexOf('/**\n * Right-panel screenshot.', start)
+  assert.ok(end > start, 'the flow section is bounded by the next documented symbol')
+  const section = faceSource.slice(start, end)
+  assert.match(
+    section,
+    /return \(\) => \{\s*setStep\('menu'\)\s*setListing\(undefined\)\s*setError\(''\)\s*setBusy\(false\)/,
+    'closing the flow clears step, listing, error and busy, so the next open starts clean',
+  )
+  assert.ok(section.includes('disabled: busy'), 'the source rows stay gated on busy while a pick is in flight')
+  assert.ok(
+    section.includes("opacity: 0.55"),
+    'a locked row says so: the disabled state is visible, not a button that silently ignores clicks',
+  )
+})
+
 test('a cloned repository becomes a workspace through the Workspace service', () => {
   assert.ok(
     bundle.includes("inject(['workspaces']"),
