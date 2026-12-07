@@ -27,7 +27,7 @@ and how to release. `README.md` is the user-facing story and lists every switch;
   a green dot when done, the folder emoji"), `6bc2faf` (footer status line),
   `3160def` (glyph colour, icon filter, row menu that keeps its slot) and
   `55e5969`.
-- Package: `@aryacode/dsh-aryacode-polish`. Current version **0.120.0**.
+- Package: `@aryacode/dsh-aryacode-polish`. Current version **0.120.1**.
 - Distribution: **GitHub main** since 2026-12-04. The last npm release is 0.120.0
   and the central market card is frozen at it. `lib/` is committed and a release
   is a `v<version>` tag plus a GitHub Release from `scripts/release-git.mjs`.
@@ -43,6 +43,16 @@ and how to release. `README.md` is the user-facing story and lists every switch;
   `https://codeload.github.com/KonnectSuite/dsh-aryacode-polish/tar.gz/8a1a3955068ab4a9b0832e6ef292efaa129e6cf7`
   (`8a1a395`), so the lockfile moved `26b40d1` → `8a1a395` with the dependency
   unchanged.
+- Desktop-profile update proof (2026-12-07, v0.120.1): the add-workspace flow fix
+  (`f2698f7`, released as `v0.120.1`) reached the running app first as a hand-copied
+  `lib/client.js` hot-swap; that copy was then removed with a
+  `pnpm remove` / `pnpm add github:KonnectSuite/dsh-aryacode-polish` pair in
+  `~/.aryacode/profiles/desktop`, which moved the lockfile pin
+  `0724a6f…` → `119c023b10297184aeecadc7e09d8b98a6e6d6ba` (`main` at install time)
+  and left the installed `lib/client.js` byte-identical to the `v0.120.1` blob. A
+  hot-swap is a stopgap only: it leaves the lockfile pinning an older commit and,
+  through the pnpm store hardlink, edits a store object in place — always finish
+  with this remove/add pair.
 - **Not preseeded into the AryaCode installer**, by the user's decision: the
   installer ships the market, the better sidebar and the engineering bundle;
   polish and local-llm are market-only, so users install and update them from the
