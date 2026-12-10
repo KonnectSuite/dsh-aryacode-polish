@@ -1,3 +1,14 @@
+## [0.121.1] - 2026-12-10
+
+### Fixed
+
+- **CI's ubuntu job can pass again.** Two specs in `test/folders.spec.mjs` hard-coded
+  `C:\` as "the volume root", so on `ubuntu-latest` `readdir` was asked for a
+  directory named `C:\` inside the checkout and the job failed — on every commit,
+  including ones that touched nothing near the folder dialog. The two cases now
+  use the running platform's own root (`/C:\\` is still exercised on Windows), so
+  the Linux job checks the same contract instead of a Windows path.
+
 ## [0.121.0] - 2026-12-10
 
 ### Added

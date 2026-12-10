@@ -14,6 +14,9 @@ import test from 'node:test'
 
 import { folderRoots, handleFolders, listFolders } from '../entries/folders.js'
 
+/** The volume root of whichever platform the suite runs on: CI verifies on Linux too. */
+const VOLUME_ROOT = process.platform === 'win32' ? 'C:\\' : '/'
+
 test('the roots start at home and offer the system drive', () => {
   const roots = folderRoots('C:\\Users\\someone')
   assert.equal(roots[0].label, 'Home')
@@ -52,7 +55,7 @@ test('a nested folder reports its parent so the dialog can go back', async t => 
 })
 
 test('a drive root has no parent', async () => {
-  const listing = await listFolders('C:\\')
+  const listing = await listFolders(VOLUME_ROOT)
   assert.equal(listing.parent, null)
 })
 
@@ -68,7 +71,7 @@ test('the route answers roots, listings and unknown actions', async () => {
   const roots = await (await handleFolders({ action: 'roots' })).json()
   assert.ok(Array.isArray(roots.roots) && roots.roots.length > 0)
 
-  const listing = await (await handleFolders({ action: 'ls', path: 'C:\\' })).json()
+  const listing = await (await handleFolders({ action: 'ls', path: VOLUME_ROOT })).json()
   assert.equal(typeof listing.path, 'string')
   assert.ok(Array.isArray(listing.entries))
 
