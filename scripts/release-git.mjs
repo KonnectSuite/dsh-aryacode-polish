@@ -32,12 +32,28 @@ const changelog = readFileSync(changelogPath, 'utf8')
 
 const payload = ['lib/client.js', 'lib/index.js', 'lib/index.d.ts']
 
+/**
+ * Quote one argument for a shell command line. `execFileSync` with `shell: true`
+ * joins the arguments with spaces and no quoting, so a commit message such as
+ * `chore(release): 0.121.0` reached git as `-m chore(release):` plus a pathspec
+ * named `0.121.0` - the commit failed and the release stopped half-applied.
+ * @param {string} value the argument.
+ * @returns {string} the argument, quoted when the shell would split it.
+ */
+function quoteArg(value) {
+  if (process.platform !== 'win32') return value
+  const text = String(value)
+  return /[\s"&|<>^()]/u.test(text) ? `"${text.replaceAll('"', '\\"')}"` : text
+}
+
 function run(command, commandArgs, options = {}) {
-  const output = execFileSync(command, commandArgs, {
+  const useShell = options.shell ?? process.platform === 'win32'
+  const finalArgs = useShell ? commandArgs.map(quoteArg) : commandArgs
+  const output = execFileSync(command, finalArgs, {
     cwd: root,
     encoding: 'utf8',
     stdio: options.stdio ?? 'pipe',
-    shell: options.shell ?? process.platform === 'win32',
+    shell: useShell,
     maxBuffer: 128 * 1024 * 1024,
   })
   return typeof output === 'string' ? output.trim() : ''
