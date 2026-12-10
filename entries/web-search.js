@@ -21,8 +21,10 @@
  * @module dsh-aryacode-polish-aryasearch
  */
 
-import { ARYASEARCH_PROVIDER_ID, createAryaSearchProvider, runSearch } from '../web/provider.js'
+import { ARYASEARCH_PROVIDER_ID, ARYASEARCH_STAGE_LABELS, createAryaSearchProvider, diagnose, runSearch } from '../web/provider.js'
 import {
+  activeBaseURL,
+  alternateBaseURL,
   defaultSettings,
   isConfigured,
   normalizeSettings,
@@ -207,20 +209,61 @@ export const aryaSearchFeature = {
         readiness: await searchOffered(),
         settings: publicSettings(settings),
         configured: isConfigured(settings),
+        active: {
+          primary: settings.baseURL,
+          fallback: settings.fallbackURL,
+          inUse: activeBaseURL(settings),
+          useFallback: settings.useFallback,
+          autoFallback: settings.autoFallback,
+        },
         selection: { effective: current.effective, base: current.base, pinned: current.effective === ARYASEARCH_PROVIDER_ID },
         deepseek: credential,
         reconcile: lastReconcile,
       }
     }
 
-    /** Run one real search for the card's Test button. */
+    /**
+     * Prove the path in stages, then run one real search on the address that
+     * answered. The card has to name the stage that broke: a name that does not
+     * resolve, a port that refuses, an HTTP status and a body that is not JSON
+     * are four different problems with four different fixes.
+     */
     const test = async query => {
       const started = Date.now()
+      const probeTimeout = Math.min(settings.timeoutMs, 8000)
+      const inUse = activeBaseURL(settings)
+      const alternate = alternateBaseURL(settings)
+      const label = stage => ARYASEARCH_STAGE_LABELS[stage] ?? stage ?? 'the request'
+      const probe = await diagnose(inUse, { timeoutMs: probeTimeout })
+      const switchable = alternate !== '' && settings.autoFallback !== false
+      const transportStage = stage => stage === 'resolve' || stage === 'connect' || stage === 'tls' || stage === 'timeout'
+      const fallbackProbe = probe.ok !== true && switchable && transportStage(probe.stage)
+        ? await diagnose(alternate, { timeoutMs: probeTimeout })
+        : null
+      const working = probe.ok === true ? inUse : fallbackProbe?.ok === true ? alternate : ''
+      if (working === '') {
+        return {
+          ok: false,
+          ms: Date.now() - started,
+          url: inUse,
+          stage: probe.stage,
+          stageLabel: label(probe.stage),
+          error: probe.error,
+          stages: probe.stages,
+          fallback: fallbackProbe === null
+            ? null
+            : { url: alternate, stage: fallbackProbe.stage, stageLabel: label(fallbackProbe.stage), error: fallbackProbe.error, stages: fallbackProbe.stages },
+        }
+      }
+      const stages = (working === inUse ? probe : fallbackProbe).stages
       try {
-        const outcome = await runSearch({ settings, request: { query }, resolveToken, })
+        const outcome = await runSearch({ settings, request: { query }, resolveToken, baseURL: working })
         return {
           ok: true,
           ms: outcome.diagnostics.ms ?? Date.now() - started,
+          url: working,
+          route: working === inUse ? 'primary' : 'fallback',
+          stages,
           count: outcome.result.sources.length,
           engines: outcome.diagnostics.engines ?? [],
           unresponsive: outcome.diagnostics.unresponsive ?? [],
@@ -229,7 +272,17 @@ export const aryaSearchFeature = {
           redirect: outcome.diagnostics.redirect ?? '',
         }
       } catch (error) {
-        return { ok: false, ms: Date.now() - started, error: error instanceof Error ? error.message : String(error), code: error?.code }
+        return {
+          ok: false,
+          ms: Date.now() - started,
+          url: working,
+          stage: error?.stage,
+          stageLabel: label(error?.stage),
+          error: error instanceof Error ? error.message : String(error),
+          code: error?.code,
+          stages,
+          fallback: null,
+        }
       }
     }
 
@@ -262,6 +315,14 @@ export const aryaSearchFeature = {
               if (saved.ok !== true) return json({ ok: false, errors: saved.errors })
               const pinned = await reconcile()
               return json({ ...(await status()), reconcile: pinned })
+            }
+            if (action === 'switch') {
+              const to = body.to === 'fallback' ? 'fallback' : 'primary'
+              if (to === 'fallback' && settings.fallbackURL === '') return json({ ok: false, error: 'There is no fallback URL saved yet.' })
+              if (to === 'primary' && settings.baseURL === '') return json({ ok: false, error: 'There is no main URL saved yet.' })
+              const saved = store.save({ ...settings, useFallback: to === 'fallback' })
+              if (saved.ok !== true) return json({ ok: false, errors: saved.errors })
+              return json(await status())
             }
             if (action === 'reconcile') return json({ ok: true, reconcile: await reconcile({ force: true }), ...(await status()) })
             if (action === 'test') return json(await test(typeof body.query === 'string' && body.query.trim() !== '' ? body.query : 'arya test'))

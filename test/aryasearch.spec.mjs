@@ -14,10 +14,15 @@ import {
   authHeaders,
   buildSearchUrl,
   createAryaSearchProvider,
+  diagnose,
   mapSearchResponse,
   runSearch,
+  searchWithFallback,
+  transportStage,
 } from '../web/provider.js'
 import {
+  activeBaseURL,
+  alternateBaseURL,
   defaultSettings,
   isConfigured,
   normalizeSettings,
@@ -244,4 +249,144 @@ test('a configured provider is ready and searches', async () => {
   assert.equal(provider.ready('local-library'), true)
   const result = await provider.search({ query: 'arya' })
   assert.equal(result.sources[0].url, 'https://a.example')
+})
+
+test('a fallback address is optional, validated and switched', () => {
+  const clean = normalizeSettings({ baseURL: 'https://tail.example.ts.net:8443', fallbackURL: '  http://192.168.1.20:8888/ ' })
+  assert.deepEqual(clean.errors, [])
+  assert.equal(clean.settings.fallbackURL, 'http://192.168.1.20:8888')
+  assert.equal(clean.settings.useFallback, false)
+  assert.equal(clean.settings.autoFallback, true)
+  assert.equal(activeBaseURL(clean.settings), 'https://tail.example.ts.net:8443')
+  assert.equal(alternateBaseURL(clean.settings), 'http://192.168.1.20:8888')
+  assert.equal(activeBaseURL({ ...clean.settings, useFallback: true }), 'http://192.168.1.20:8888')
+  assert.equal(alternateBaseURL({ ...clean.settings, useFallback: true }), 'https://tail.example.ts.net:8443')
+  const bad = normalizeSettings({ baseURL: 'https://x', fallbackURL: 'ftp://y' })
+  assert.equal(bad.errors.some(error => error.field === 'fallbackURL'), true)
+})
+
+test('a fallback address alone is enough to search', () => {
+  const settings = normalizeSettings({ fallbackURL: 'http://127.0.0.1:8888' }).settings
+  assert.equal(isConfigured(settings), true)
+  assert.equal(activeBaseURL(settings), 'http://127.0.0.1:8888')
+  assert.equal(alternateBaseURL(settings), '')
+})
+
+test('the search uses the address it is given', async () => {
+  const { impl, calls } = fakeFetch(() => jsonResponse({ results: [] }))
+  await runSearch({ settings: liveSettings(), request: { query: 'x' }, fetchImpl: impl, baseURL: 'http://192.168.1.20:8888' })
+  assert.equal(new URL(calls[0].url).origin, 'http://192.168.1.20:8888')
+})
+
+test('a name that does not resolve is a resolution failure, not a fetch failure', async () => {
+  const down = fakeFetch(() => {
+    throw Object.assign(new Error('fetch failed'), { cause: Object.assign(new Error('getaddrinfo ENOTFOUND nope.ts.net'), { code: 'ENOTFOUND' }) })
+  })
+  await assert.rejects(
+    runSearch({ settings: liveSettings(), request: { query: 'x' }, fetchImpl: down.impl }),
+    error => error.stage === 'resolve' && /name resolution/u.test(error.message) && /ENOTFOUND/u.test(error.message),
+  )
+})
+
+test('a refused port is a connection failure and says so', async () => {
+  const down = fakeFetch(() => {
+    throw Object.assign(new Error('fetch failed'), { cause: Object.assign(new Error('connect ECONNREFUSED 100.106.146.52:8888'), { code: 'ECONNREFUSED' }) })
+  })
+  await assert.rejects(
+    runSearch({ settings: liveSettings(), request: { query: 'x' }, fetchImpl: down.impl }),
+    error => error.stage === 'connect' && /TCP connection/u.test(error.message) && /ECONNREFUSED/u.test(error.message) && /search\.example\.ts\.net:443/u.test(error.message),
+  )
+})
+
+test('transport stages are classified from codes and from text', () => {
+  assert.equal(transportStage({ code: 'ENOTFOUND' }), 'resolve')
+  assert.equal(transportStage({ message: 'getaddrinfo EAI_AGAIN host' }), 'resolve')
+  assert.equal(transportStage({ cause: { code: 'ECONNREFUSED' } }), 'connect')
+  assert.equal(transportStage({ cause: { code: 'CERT_HAS_EXPIRED' } }), 'tls')
+  assert.equal(transportStage({ code: 'ETIMEDOUT' }), 'timeout')
+  assert.equal(transportStage({ code: 'SOMETHING_ELSE' }), 'transport')
+})
+
+test('a search falls back to the second address when the first cannot be reached', async () => {
+  const settings = normalizeSettings({ baseURL: 'https://tail.example.ts.net:8443', fallbackURL: 'http://192.168.1.20:8888' }).settings
+  const seen = []
+  const impl = async url => {
+    seen.push(new URL(url).origin)
+    if (url.includes('tail.example.ts.net')) {
+      throw Object.assign(new Error('fetch failed'), { cause: Object.assign(new Error('connect ETIMEDOUT'), { code: 'ETIMEDOUT' }) })
+    }
+    return jsonResponse({ results: [{ url: 'https://a.example', title: 'A', engine: 'brave' }] })
+  }
+  const outcome = await searchWithFallback({ settings, request: { query: 'x' }, fetchImpl: impl })
+  assert.deepEqual(seen, ['https://tail.example.ts.net:8443', 'http://192.168.1.20:8888'])
+  assert.equal(outcome.route, 'fallback')
+  assert.equal(outcome.switchedFrom, 'https://tail.example.ts.net:8443')
+  assert.equal(outcome.result.sources.length, 1)
+})
+
+test('a refusal from the instance is never retried on the fallback', async () => {
+  const settings = normalizeSettings({ baseURL: 'https://tail.example.ts.net:8443', fallbackURL: 'http://192.168.1.20:8888' }).settings
+  const { impl, calls } = fakeFetch(() => new Response('<html></html>', { status: 403, headers: { 'content-type': 'text/html' } }))
+  await assert.rejects(
+    searchWithFallback({ settings, request: { query: 'x' }, fetchImpl: impl }),
+    error => error.stage === 'http',
+  )
+  assert.equal(calls.length, 1, 'the fallback must not be tried when the instance answered')
+})
+
+test('the fallback is not used when automatic switching is off', async () => {
+  const settings = normalizeSettings({ baseURL: 'https://a.example', fallbackURL: 'http://b.example', autoFallback: false }).settings
+  const { impl, calls } = fakeFetch(() => {
+    throw Object.assign(new Error('fetch failed'), { cause: Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }) })
+  })
+  await assert.rejects(searchWithFallback({ settings, request: { query: 'x' }, fetchImpl: impl }))
+  assert.equal(calls.length, 1)
+})
+
+test('the staged probe names the resolution stage', async () => {
+  const report = await diagnose('https://nope.example.ts.net:8443', {
+    lookupImpl: async () => {
+      throw Object.assign(new Error('getaddrinfo ENOTFOUND nope.example.ts.net'), { code: 'ENOTFOUND' })
+    },
+    connectImpl: async () => assert.fail('connect must not run after a failed lookup'),
+  })
+  assert.equal(report.ok, false)
+  assert.equal(report.stage, 'resolve')
+  assert.deepEqual(report.stages.map(stage => [stage.id, stage.ok]), [['resolve', false]])
+})
+
+test('the staged probe names the connection stage', async () => {
+  const report = await diagnose('http://100.106.146.52:8888', {
+    lookupImpl: async () => [{ address: '100.106.146.52' }],
+    connectImpl: async () => {
+      throw Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' })
+    },
+  })
+  assert.equal(report.ok, false)
+  assert.equal(report.stage, 'connect')
+  assert.deepEqual(report.stages.map(stage => [stage.id, stage.ok]), [['resolve', true], ['connect', false]])
+  assert.ok(/TCP connection/u.test(report.error))
+})
+
+test('the staged probe names the JSON stage when the instance answers HTML', async () => {
+  const report = await diagnose('http://100.106.146.52:8888', {
+    lookupImpl: async () => [{ address: '100.106.146.52' }],
+    connectImpl: async () => {},
+    fetchImpl: async () => new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }),
+  })
+  assert.equal(report.ok, false)
+  assert.equal(report.stage, 'json')
+  assert.deepEqual(report.stages.map(stage => [stage.id, stage.ok]), [['resolve', true], ['connect', true], ['http', true], ['json', false]])
+  assert.ok(/search.formats/u.test(report.error))
+})
+
+test('the staged probe walks the whole path when everything answers', async () => {
+  const report = await diagnose('http://127.0.0.1:8888', {
+    lookupImpl: async () => [{ address: '127.0.0.1' }],
+    connectImpl: async () => {},
+    fetchImpl: async () => jsonResponse({ results: [{ url: 'https://a.example', title: 'A', engine: 'brave' }] }),
+  })
+  assert.equal(report.ok, true)
+  assert.equal(report.count, 1)
+  assert.deepEqual(report.stages.map(stage => [stage.id, stage.ok]), [['resolve', true], ['connect', true], ['http', true], ['json', true]])
 })

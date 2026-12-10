@@ -33,6 +33,9 @@ export function defaultSettings() {
   return {
     mode: 'auto',
     baseURL: '',
+    fallbackURL: '',
+    useFallback: false,
+    autoFallback: true,
     auth: 'none',
     tokenRef: '',
     token: '',
@@ -139,6 +142,19 @@ export function normalizeSettings(input) {
     }
   }
 
+  const fallbackURL = typeof raw.fallbackURL === 'string' ? raw.fallbackURL.trim().replace(/\/+$/, '') : ''
+  if (fallbackURL !== '') {
+    let parsedFallback
+    try {
+      parsedFallback = new URL(fallbackURL)
+    } catch {
+      parsedFallback = undefined
+    }
+    if (parsedFallback === undefined || (parsedFallback.protocol !== 'http:' && parsedFallback.protocol !== 'https:')) {
+      errors.push({ field: 'fallbackURL', message: 'The fallback URL must start with http:// or https://.' })
+    }
+  }
+
   const timeoutMs = clampInteger(raw.timeoutMs, 2000, 60000, base.timeoutMs)
   const safesearch = ['', '0', '1', '2'].includes(String(raw.safesearch ?? '')) ? String(raw.safesearch ?? '') : ''
   if (raw.safesearch !== undefined && !['', '0', '1', '2'].includes(String(raw.safesearch))) {
@@ -148,6 +164,9 @@ export function normalizeSettings(input) {
   const settings = {
     mode,
     baseURL,
+    fallbackURL,
+    useFallback: raw.useFallback === true,
+    autoFallback: raw.autoFallback !== false,
     auth,
     tokenRef: typeof raw.tokenRef === 'string' ? raw.tokenRef.trim() : '',
     token: typeof raw.token === 'string' ? raw.token.trim() : '',
@@ -203,13 +222,44 @@ export function publicSettings(settings) {
  */
 export function isConfigured(settings) {
   if (settings === null || typeof settings !== 'object') return false
-  if (typeof settings.baseURL !== 'string' || settings.baseURL === '') return false
+  return isHttpUrl(settings.baseURL) || isHttpUrl(settings.fallbackURL)
+}
+
+/** Whether a value is a usable http(s) base address. */
+function isHttpUrl(value) {
+  if (typeof value !== 'string' || value === '') return false
   try {
-    const parsed = new URL(settings.baseURL)
+    const parsed = new URL(value)
     return parsed.protocol === 'http:' || parsed.protocol === 'https:'
   } catch {
     return false
   }
+}
+
+/**
+ * The address a search uses: the fallback while it is switched on, otherwise the
+ * main one, and the fallback alone when no main address is saved.
+ * @param {object} settings the saved settings.
+ * @returns {string} the base URL in use.
+ */
+export function activeBaseURL(settings) {
+  const primary = typeof settings?.baseURL === 'string' ? settings.baseURL : ''
+  const fallback = typeof settings?.fallbackURL === 'string' ? settings.fallbackURL : ''
+  if (settings?.useFallback === true && fallback !== '') return fallback
+  if (primary !== '') return primary
+  return fallback
+}
+
+/**
+ * The other address, when both are saved and they differ.
+ * @param {object} settings the saved settings.
+ * @returns {string} the alternate base URL, or an empty string.
+ */
+export function alternateBaseURL(settings) {
+  const primary = typeof settings?.baseURL === 'string' ? settings.baseURL : ''
+  const fallback = typeof settings?.fallbackURL === 'string' ? settings.fallbackURL : ''
+  if (primary === '' || fallback === '' || primary === fallback) return ''
+  return activeBaseURL(settings) === fallback ? primary : fallback
 }
 
 /** Read a `Record<string, string>` from loose input, dropping empty keys. */

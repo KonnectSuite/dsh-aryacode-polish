@@ -14,9 +14,10 @@ as offered:
 
 ![The AryaSearch card](arya/aryasearch-card.png)
 
-**Test** runs a real query through the provider - result count, latency, the
-engines that answered, the engines that did not, and the first URL - without
-saving anything:
+**Test** walks the path in stages and then runs a real query - result count,
+latency, the engines that answered, the engines that did not and the first URL -
+without saving anything. When it fails, it names the stage that broke rather than
+reporting "fetch failed":
 
 ![A successful Test](arya/aryasearch-test.png)
 
@@ -86,6 +87,26 @@ proxy. The card supports:
 - **Custom headers** - anything a proxy asks for, for example
   `CF-Access-Client-Id` / `CF-Access-Client-Secret`.
 
+### Two addresses, and which one is in use
+
+A card may carry a **Fallback URL** beside the main one: a LAN address, or
+`http://127.0.0.1:8888` on the machine that runs SearXNG. It is what keeps a
+laptop that is away from its Tailnet - or an instance reached by a name that only
+resolves while Tailscale is up - from being dead.
+
+| Field | Meaning |
+|---|---|
+| `baseURL` | the main address, for example a Tailnet HTTPS name |
+| `fallbackURL` | the second address, optional |
+| `useFallback` | which one searches use; the card shows it and offers one button to swap |
+| `autoFallback` | default on: try the other address when the first cannot be **reached** |
+
+Automatic switching covers a resolution failure, a refused port, a TLS refusal
+and a timeout. It never covers an HTTP status or a body that is not JSON: there
+the instance answered, so the address is not the problem and retrying it on the
+second one would only hide the real fault. A search that fell back says so in its
+diagnostics (`route: "fallback"`).
+
 ### Search defaults
 
 Language, safe search, categories (`general,news`), time range and the request
@@ -114,7 +135,10 @@ engine hitting a CAPTCHA is normal and not worth spending model context on.
 |---|---|---|
 | `AryaSearch refused the search (HTTP 403)` | JSON not enabled, or proxy auth missing | Test names `search.formats` and the auth fields |
 | `... answered with text/html instead of JSON` | an HTML page was returned with status 200 | Test names the content type |
-| `AryaSearch could not be reached at ...` | Tailnet down, DNS, wrong URL | Test shows the underlying error |
+| `... stage: name resolution` | the name does not resolve (Tailscale down, MagicDNS off, typo) | Test names resolution and quotes `ENOTFOUND` |
+| `... stage: TCP connection` | nothing listens, the instance is bound elsewhere, or a firewall drops the packet | Test names the port and quotes `ECONNREFUSED` / `ETIMEDOUT` |
+| `... stage: TLS` | a certificate the host rejected | Test names TLS and the code |
+| `... stage: no answer in time` | the address resolved and nothing replied | Test names the timeout |
 | `did not answer within 20s` | instance overloaded or unreachable mid-request | Test shows the timeout, not a hang |
 | `no results` | the query genuinely matched nothing | an empty source list; the tool prints "No results found." |
 | a `!bang` query | SearXNG redirects instead of searching | the destination becomes the single source |
@@ -145,6 +169,9 @@ written atomically, mode `0600` where the platform honours it:
   "settings": {
     "mode": "auto",
     "baseURL": "https://desktop-junvguo.taila18128.ts.net",
+    "fallbackURL": "",
+    "useFallback": false,
+    "autoFallback": true,
     "auth": "none",
     "tokenRef": "",
     "token": "",
@@ -178,7 +205,7 @@ starts from defaults instead of failing.
   SearXNG cannot fetch arbitrary pages, and a proxy reader endpoint would be a
   second failure mode for no gain.
 - **No per-agent selection.** The seam has one selection per profile.
-- **No fallback chain.** If AryaSearch is unreachable the search fails with the
-  error above; it does not silently switch to DeepSeek mid-search. Mode
-  **Automatic** is the fallback story: it restores DeepSeek as soon as a key
-  exists.
+- **No fallback to another provider.** The second address above is the same
+  instance reached another way; an unreachable AryaSearch never switches the
+  search to DeepSeek mid-request. Mode **Automatic** is the provider story: it
+  restores DeepSeek as soon as a key exists.

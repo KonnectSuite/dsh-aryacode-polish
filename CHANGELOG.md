@@ -1,3 +1,38 @@
+## [0.121.0] - 2026-12-10
+
+### Added
+
+- **The Test names the stage that failed.** A reachability failure used to
+  collapse into one sentence — "could not be reached … fetch failed" — which
+  covers four different faults: a name that does not resolve, a port that refuses,
+  a packet a firewall drops, and a TLS handshake the host rejects. The Test now
+  walks the path in named stages and reports each with its own timing and what the
+  network said: **name resolution → TCP connection → HTTP status → JSON body**.
+  `diagnose()` in `web/provider.js` runs that walk with `dns.lookup` and a plain
+  `net.connect`, so the TCP stage is measured instead of guessed from `fetch`;
+  the card draws one small line per stage, and the sentence before it names the
+  stage that broke.
+- **A second address, with a switch.** The card takes an optional **Fallback
+  URL** — a LAN address, or `http://127.0.0.1:8888` on the machine that runs
+  SearXNG — beside the main one. `useFallback` decides which is in use, the card
+  shows that address and offers one button to use the other, and `autoFallback`
+  (default on) tries the other address when the first cannot be *reached*: a
+  resolution failure, a refused port, a TLS refusal or a timeout. An HTTP status
+  or a body that is not JSON is never retried, because there the instance answered
+  and the address is not the problem. A search that fell back reports
+  `route: "fallback"` in its diagnostics.
+- Every thrown `AryaSearchError` carries `stage`, and the vocabulary is exported
+  as `ARYASEARCH_STAGE_LABELS`, so a caller can route on the kind of failure
+  instead of parsing a sentence.
+
+### Changed
+
+- 13 specs added for the staged probe, the failure classifier, the fallback policy
+  and the two new settings fields: **238 specs**, all passing on the Node 24 the
+  package requires. (On Node 22.18 six specs in `account.spec.mjs` are cancelled
+  by the runner before they assert anything; that is the engine floor in
+  `package.json`, not this change — it reproduces on an untouched checkout.)
+
 ## [0.120.1] - 2026-12-07
 
 ### Changed
