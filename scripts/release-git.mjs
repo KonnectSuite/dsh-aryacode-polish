@@ -76,6 +76,31 @@ function notesFor(v) {
   const end = lines.findIndex((line, index) => index > start && /^##\s/.test(line))
   return lines.slice(start + 1, end < 0 ? undefined : end).join('\n').trim()
 }
+/**
+ * The tarball name out of `npm pack --json`. npm answers an array of objects;
+ * before v7 it answered an object keyed by package name. Slicing from the first
+ * `{` to the last `}` (what this script used to do) turns the array into one
+ * object whose first value is the package id, so `join` received undefined and
+ * the release died after it had already pushed the tag.
+ * @param {string} text the command's stdout.
+ * @returns {string} the packed file name.
+ */
+function packedName(text) {
+  const start = text.search(/[[{]/u)
+  const end = Math.max(text.lastIndexOf(']'), text.lastIndexOf('}'))
+  if (start < 0 || end < start) throw new Error(`npm pack printed no JSON: ${text.slice(0, 200)}`)
+  const parsed = JSON.parse(text.slice(start, end + 1))
+  const first = Array.isArray(parsed)
+    ? parsed[0]
+    : typeof parsed?.filename === 'string'
+      ? parsed
+      : Object.values(parsed ?? {})[0]
+  if (typeof first?.filename !== 'string' || first.filename === '') {
+    throw new Error(`npm pack did not name a tarball: ${text.slice(0, 200)}`)
+  }
+  return first.filename
+}
+
 function releaseExists() {
   try {
     run('gh', ['release', 'view', tag])
@@ -138,8 +163,7 @@ try {
 
   packDir = mkdtempSync(join(tmpdir(), 'dsh-aryacode-polish-release-'))
   const packOutput = run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', packDir])
-  const packJson = JSON.parse(packOutput.slice(packOutput.indexOf('{'), packOutput.lastIndexOf('}') + 1))
-  tarball = join(packDir, (Array.isArray(packJson) ? packJson[0] : Object.values(packJson)[0]).filename)
+  tarball = join(packDir, packedName(packOutput))
   const checksum = createHash('sha256').update(readFileSync(tarball)).digest('hex')
   writeFileSync(`${tarball}.sha256`, `${checksum}  ${tarball.split(/[\\/]/).pop()}\n`)
   console.log(`  tarball ${tarball}`)
