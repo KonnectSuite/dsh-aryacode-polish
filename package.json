@@ -16,7 +16,8 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": "^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2"
   },
   "repository": {
     "type": "git",
@@ -48,7 +49,7 @@
       "platform": "web"
     },
     "engines": {
-      "dsh": "^0.2.1-rc.3 || ^0.2.2-alpha.2"
+      "dsh": "^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2"
     }
   },
   "scripts": {
@@ -60,14 +61,14 @@
     "zod": "^4.4.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.0.4",
-    "@deepseek-ai/dsh-compaction": "^0.2.1-rc.3 || ^0.2.2-alpha.2",
-    "@deepseek-ai/dsh-compaction-basic": "^0.2.1-rc.3 || ^0.2.2-alpha.2",
-    "@deepseek-ai/dsh-llm": "^0.2.1-rc.3 || ^0.2.2-alpha.2",
-    "@deepseek-ai/dsh-mcp-client": "^0.2.1-rc.3 || ^0.2.2-alpha.2",
-    "@deepseek-ai/dsh-session": "^0.2.1-rc.3 || ^0.2.2-alpha.2",
-    "@deepseek-ai/dsh-util-values": "^0.2.1-rc.3 || ^0.2.2-alpha.2",
-    "@deepseek-ai/dsh-web": "^0.2.1-rc.3 || ^0.2.2-alpha.2"
+    "@deepseek-ai/cordis": ">=4.0.4 <5.0.0",
+    "@deepseek-ai/dsh-compaction": "^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2",
+    "@deepseek-ai/dsh-compaction-basic": "^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm": "^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2",
+    "@deepseek-ai/dsh-mcp-client": "^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2",
+    "@deepseek-ai/dsh-session": "^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2",
+    "@deepseek-ai/dsh-util-values": "^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2",
+    "@deepseek-ai/dsh-web": "^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2"
   },
   "devDependencies": {
     "@deepseek-ai/schemastery": "^3.18.5",
