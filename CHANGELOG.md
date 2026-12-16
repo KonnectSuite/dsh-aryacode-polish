@@ -1,3 +1,15 @@
+## [0.121.2] - 2026-12-16
+
+### Changed
+
+- **Runs on AryaCode 0.3.0-rc.2.** The top-level `engines.dsh`, which is the one the Harness reads,
+  now declares `^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2`; `dsh.engines.dsh` and the seven
+  `@deepseek-ai/dsh-*` peers gained `|| ^0.3.0-rc.2`, and the `@deepseek-ai/cordis` peer widened
+  from `~4.0.4` to `>=4.0.4 <5.0.0`.
+- **README standard shape.** README.md covers what it does, screenshots, requirements, install from
+  the plugin index or the Git spec, usage, configuration and development. `lib/client.js` is
+  regenerated so the stamped client version matches the release. No switch behaviour changed.
+
 ## [0.121.1] - 2026-12-10
 
 ### Fixed
