@@ -1,273 +1,133 @@
 # AryaCode Polish
 
+[![Version](https://img.shields.io/badge/version-0.121.1-informational.svg)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![DSH 0.3.0-rc.2](https://img.shields.io/badge/DSH-0.3.0--rc.2-6b4fbb.svg)
+
 One install for the small things that make AryaCode feel finished.
 
-AryaCode Polish is a plugin **bundle**: it adds surfaces to the app it is
-installed into and patches nothing. It is one package, one Plugins row, and one
-switch per feature, so a refinement that turns out to be wrong for a machine can
-be turned off without uninstalling anything.
+AryaCode Polish is a plugin **bundle**: it adds surfaces to the app it is installed into and
+patches nothing. It is one package, one Plugins row, and one switch per feature, so a refinement
+that turns out to be wrong for a machine can be turned off without uninstalling anything.
 
-Status: every shipped feature is listed under [Switches](#switches), and each one has
-its own off switch. The version is the package's, and the card header already shows it.
+## What it does
 
-## What it is
+Each feature has its own switch on the **AryaCode Polish** row. Shipped features and their
+documentation:
 
-- **One row.** The bundle inserts a single row, id `polish`, into the profile's
-  composition (`cordis.patch.yml`). That row is the install surface: it mounts
-  the host half of every enabled feature and names the bare package specifier so
-  the Shell can find the browser face.
-- **One switch per feature.** Every feature is gated by its own boolean in the
-  row's Configure page, on by default. Turning it off disposes that feature only.
-- **Additive.** No fork of the shell, no edits to `app.asar`, no patched
-  installed app, no DOM hacks against private class names.
+| Area | What it adds | Docs |
+| --- | --- | --- |
+| MCP servers | Browse a catalogue of MCP servers, inspect details and tools, export a configuration | [docs/mcp-servers.md](docs/mcp-servers.md) |
+| AryaSearch | Web search card, source list and a test surface | [docs/aryasearch.md](docs/aryasearch.md) |
+| Plan review | Review and answer an agent's plan or question before it continues | [docs/gui.md](docs/gui.md) |
+| Hooks | Inspect and manage automation hooks | [docs/hooks.md](docs/hooks.md) |
+| Inline previews | Preview files and links inside the conversation | [docs/inline-previews.md](docs/inline-previews.md) |
+| Memory | View and manage what the assistant remembers | [docs/memory.md](docs/memory.md) |
+| GitHub workspaces | Workspace helpers for GitHub-backed projects | [docs/github-workspaces.md](docs/github-workspaces.md) |
+| Workspace folder | Open the workspace folder and related row actions | [docs/workspace-folder.md](docs/workspace-folder.md) |
+| Usage and cost | Show a usage/cost readout computed from the usage records | see [README section](docs/gui.md) |
+
+Nothing is switched on blindly: every feature can be turned off individually, and a feature that
+does not apply to the current host stays off without breaking the bundle.
 
 ## Switches
 
-Row: **AryaCode Polish** (`polish`).
+The bundle's Plugins row id is `polish`. Every feature is declared once in `entries/registry.js`,
+and each has its own switch on the plugin's settings page:
 
-Each entry in `entries/registry.js` becomes one volatile boolean in this
-Configure page automatically.
+| Switch | What it does |
+| --- | --- |
+| Estimated session cost (`sessionCost`) | Show what the open session has cost so far, priced from recorded usage at the published DeepSeek rates. |
+| Account balance (`accountBalance`) | Show the remaining account balance in the sidebar foot, above the account row. |
+| Open workspace folder (`openWorkspaceFolder`) | Add an "Open workspace folder" row to a Session's menu that opens its workspace in the file browser. |
+| Add a workspace from GitHub (`githubWorkspace`) | Sign in with the GitHub CLI, browse your repositories, and clone one as a workspace. |
+| Add a workspace from this PC or GitHub (`workspaceSources`) | Put an On this PC / GitHub repository source menu behind the Workspaces + button. |
+| Right-panel screenshot (`panelScreenshot`) | Copy the open right panel into the chat as an image, and onto the clipboard. |
+| Inline previews in the chat (`inlinePreviews`) | Render the HTML, SVG and image files a turn wrote, under its message, in a sandboxed frame. |
+| MCP servers (`mcpManager`) | Add and manage Model Context Protocol servers from Settings -> MCP servers. |
+| Cross-session memory (`memory`) | Keep short notes across sessions, recalled into the system prompt as quoted context and managed from Settings -> Memory. |
+| Lifecycle hooks (`hooks`) | Run a command when a turn stops, a session errors, or a checkpoint lands; rules live in `polish/hooks.json`. |
+| AryaSearch provider (`aryaSearch`) | Search through your own SearXNG instance, so web_search keeps working without a DeepSeek key. |
 
-| Switch | Default | What it does |
-| --- | --- | --- |
-| **Estimated session cost** (`sessionCost`) | On | A `≈$0.39` pill in the composer dock that opens a breakdown card — cache hit, uncached input, cached input, output, requests, and the estimate — priced from the session's recorded usage at the published DeepSeek rates. |
-| **Account balance** (`accountBalance`) | On | The account's remaining wallet (`$17.33`) in the sidebar foot, above the account row. Renders nothing when the Host exposes no wallet, so it never shows a number nobody gave it. |
-| **Open workspace folder** (`openWorkspaceFolder`) | On | An **Open workspace folder** row in a Session's "…" menu that opens the Session's workspace in Explorer/Finder. Renders nothing when the Session has no workspace or the Host cannot open a path. See [Open a workspace folder](docs/workspace-folder.md) for how the row reaches the Host, and for the workspace-row menu claim that doc no longer makes. |
-| **Add a workspace from GitHub** (`githubWorkspace`) | On | Adds the GitHub half of the workspace sources: the dialog lists the repositories your GitHub CLI session can clone, and cloning one creates the workspace. With two GitHub accounts on the machine you can browse and clone as either one, each into its own folder, and the new clone carries that account's git identity; making one active in the CLI stays a separate button. The token never enters the browser — it is read on the Host, used only as git's http auth header, and never stored. The sidebar foot carries the sign-in state (`GitHub · <login>`). See [GitHub workspaces](docs/github-workspaces.md). |
-| **Add a workspace from this PC or GitHub** (`workspaceSources`) | On | The Workspaces **+** button gets a source menu: **On this PC** (the Host's OS chooser, or a folder list when the composition has no native chooser) and **GitHub repository…**. Off, the **+** button goes back to the shipped folder picker. |
-| **Right-panel screenshot** (`panelScreenshot`) | On | A camera button in the right panel's top-right corner photographs the open tab, copies the picture to the clipboard, and attaches it to the message being written. See [Right-panel screenshot](docs/panel-screenshot.md) for what it can and cannot capture. |
-| **Inline previews in the chat** (`inlinePreviews`) | On | The HTML, SVG and image files a turn wrote render under its message: markup in a sandboxed frame with its own policy (no network, no same-origin), raster images as pictures, each with **Open in panel**. A turn that wrote nothing previewable draws nothing. See [Inline previews](docs/inline-previews.md). |
-| **Cross-session memory** (`memory`) | On | Keeps short notes across sessions in `polish/memory.json` and quotes them into the system prompt as recalled context, never as instructions. **Settings → Memory** adds, filters and forgets them. See [Memory](docs/memory.md). |
-| **Lifecycle hooks** (`hooks`) | On | Runs a command when a turn stops, a session errors, or a checkpoint lands. Rules live in `polish/hooks.json`; dispatch is observational with a bounded in-memory log at **Settings → Hooks**. See [Hooks](docs/hooks.md). |
-| **MCP servers** (`mcpManager`) | On | Adds **MCP** to the sidebar: the whole Model Context Protocol manager — a live list with health, tools and icons, a detail view, a bundled catalog, GitHub search, a paste importer and a manual form. Servers mount through the harness's own `dsh-mcp-client`, so their tools appear as `mcp__name__tool`. See [MCP servers](docs/mcp-servers.md). |
-| **AryaSearch provider** (`aryaSearch`) | On | Adds **Plugins -> AryaSearch**: registers your own SearXNG instance as a `ctx.web` search provider and, in Automatic mode, pins `web.searchProvider` to it while DeepSeek has no API key - so the built-in `web_search` tool keeps being offered on a local model. See [AryaSearch](docs/aryasearch.md). |
+## Screenshots
 
-### MCP servers
+![Polish: the MCP servers page showing the server overview](docs/mcp/mcp-01-overview.png)
 
-**MCP** in the sidebar is a working manager, not a read-only list: it adds,
-tests, edits, disables and removes Model Context Protocol servers without a
-restart, and shows the state of each one, the tools it contributes and its mark.
-Servers another patch layer mounts (a plugin's own server) are listed beside it
-and switched the same way.
+![Polish: the MCP servers catalog](docs/mcp/mcp-02-catalog.png)
 
-![The MCP servers page](docs/mcp/mcp-01-overview.png)
+![Polish: the plan review surface](docs/arya/plan-review.png)
 
-**Quick start.** Sidebar → **MCP** → **Add server** → pick the catalog entry
-named *Memory* → tick the box that lets the command run → **Test** (it reports
-`Connected in 7.3s - 9 tools discovered.`) → **Add server**. The next chat turn
-can call `mcp__memory__create_entities`.
-
-![The catalog tab](docs/mcp/mcp-02-catalog.png)
-
-Four ways in:
-
-- **Catalog** - 40 curated servers with commands, transports and required
-  variables already filled in (filesystem, git, GitHub, Playwright, Postgres,
-  Notion, Sentry, Cloudflare, Stripe, ...).
-- **GitHub** - a star-sorted repository search; *Use this repo* prefills a draft.
-  Uses `GITHUB_TOKEN` or the `gh` CLI session when present, and says so when
-  unauthenticated searches are rate limited.
-- **Paste** - a command line (`npx -y ...`, `uvx ...`), a URL, one server object,
-  or a whole exported list.
-- **Manual** - both transports with env, headers, working directory, timeout,
-  reconnect and a trust confirmation before a stdio command can be saved.
-
-Each server mounts the harness's own `@deepseek-ai/dsh-mcp-client`, so its tools
-are named `mcp__<serverName>__<tool>` and its resources land on the shared
-`mcpResources` service - the page and the model read the same registry, which is
-why the tool counts on screen are the truth. **Disable** disposes the fiber (the
-child process exits); **Enable** mounts it again. Servers another plugin mounted
-(the Windows computer-use server, for example) are listed read-only.
-
-The list is `$DSH_HOME/mcp-servers.json` (Windows:
-`%LOCALAPPDATA%\AryaCode\home\mcp-servers.json`), written atomically, read at
-startup, secrets masked as `********` in the browser and stored in plain text on
-disk with mode `0600`. It is not a profile row on purpose: the bridge's config
-has no volatile fields, so `configForms` cannot write one and a plugin cannot
-create a loader row - `docs/mcp-servers.md` records the trade-off and what it
-would take to move.
-
-[MCP servers: how-tos and reference](docs/mcp-servers.md) covers tokens, remote
-HTTP servers, export/import, failure modes and the file format.
-
-### AryaSearch
-
-The built-in `web_search` tool is not always there: the harness offers it per
-model step only while the **selected search provider** can authenticate, and the
-shipped selection is DeepSeek. Without a `DEEPSEEK_API_KEY` (or a DeepSeek account
-model) the tool is never declared, which is what happens on a local model.
-
-**Plugins -> AryaSearch** registers your own SearXNG instance on the same
-`ctx.web` seam, so it answers for every model route:
-
-| Mode | What it does |
-|---|---|
-| **Automatic** (default) | Pins `web.searchProvider = aryasearch` while DeepSeek has no key, and restores the deployment's provider the moment one appears. |
-| **Always** | Keeps AryaSearch selected even when a DeepSeek key exists. |
-| **Off** | Never touches the selection. |
-
-![The AryaSearch card](docs/arya/aryasearch-card.png)
-
-The card holds the instance URL, authentication (Bearer token or credential
-reference, basic auth, custom headers), language, safe search, categories, time
-range and timeout, with **Test** running a real query and reporting result count,
-latency, the engines that answered and the engines that did not.
-
-Search only: `web_fetch` stays on the anonymous HTTP provider, because SearXNG
-cannot fetch arbitrary pages. Settings live in `$DSH_HOME/web-search.json`
-(Windows: `%LOCALAPPDATA%\AryaCode\home\web-search.json`); the pin itself is the
-`web` row's own `searchProvider`, written through the settings service like the
-shipped Web search card does.
-
-[AryaSearch: setup and troubleshooting](docs/aryasearch.md) covers the JSON-format
-requirement, the bang-redirect behavior and the failure modes.
-
-### How the cost is computed
-The numbers come from the Host, never from the browser:
-
-- `entries/usage.js` folds model-attributed provider usage out of the durable
-  session log, one row per provider, model, and hour, and tags each band as peak
-  or off-peak. Peak is Beijing weekdays 09:00–12:00 and 14:00–18:00, billed at 2×,
-  and Chinese statutory public holidays are off-peak all day — the 2026 list is
-  dated data in that file, sourced from the State Council notice.
-- `entries/cost.js` registers the `polishCost` projection and prices that fold:
-  cache reads at the cache rate, uncached input and cache writes at the miss
-  rate, output at the output rate. The wire view is already money, so no rate
-  table reaches the client.
-- An unknown provider, model, or rate period keeps its tokens and marks the
-  estimate **incomplete** — the pill says so rather than reporting a number it
-  cannot stand behind.
-- The rate table is dated and lives in one place, and
-  `test/cost.spec.mjs` pins all twelve published numbers together with the two
-  price pages they came from. When DeepSeek changes prices, append a period; do
-  not edit history.
-
-## The workspace row's menu
-
-The sidebar list is the Shell's own, and this package does not redraw it. What it
-adds is one row to the menu a right-clicked workspace opens: the Shell registers
-**Rename**, **Reveal** and **Delete** for that row, and `client/face.js` registers
-`polish.workspace`, which adds **Copy path** at order 250 - between Reveal and the
-separator before Delete - so the workspace folder path lands on the clipboard. One
-registration against the Shell's menu service is also what keeps this working
-across a harness update, which a replacement of the list that draws the row never
-did. The row is not a switch: if a composition has no menu service, the shipped
-menu simply comes without it.
-
-## Declaring a feature
-
-`entries/registry.js` is the single list of features. One entry is one feature:
-
-```js
-{
-  id: 'spellcheck',              // becomes the config field and the switch
-  label: 'Spelling corrections',
-  description: 'Right-click a misspelled word to pick a correction.',
-  defaultOn: true,
-  mount: spellcheck,             // optional host half: a Cordis plugin
-}
-```
-
-The row's `Config` schema is derived from that list, so a new entry gains its
-volatile switch with no second registration. `mount` is plugged in when the
-switch is on and disposed when it is off, so a disabled feature stops costing the
-app rather than merely hiding. A feature that only draws UI omits `mount` and
-contributes a client face instead.
-
-## Parked
-
-**Right-click spelling corrections** — investigated and not shipped. The
-candidates you saw in AryaAI came from Chromium's spellchecker through the
-Electron main process, which the AryaCode shell no longer reads; a plugin cannot
-reach it. The finding, the exact 10-line shell change that would restore it, and
-why the plugin alternatives were rejected are in
-[`docs/parked-spellcheck.md`](docs/parked-spellcheck.md).
-
-## Install
-
-From GitHub main — the normal route:
-
-```bash
-dsh plugin --profile web add github:KonnectSuite/dsh-aryacode-polish
-```
-
-The profile records that bare spec in `package.json` and pins the resolved commit
-in `pnpm-lock.yaml`; the plugin also has to be listed under `dsh.profile.bundles`
-or it never loads. Installing from a git source needs no Node on your side beyond
-what DSH itself runs on.
-
-**Updating** is remove plus install again. The generic **Update** action only
-understands registry installs, and a bare `github:` spec is resolved from the
-lockfile, so neither it nor `pnpm update` moves the plugin to a newer `main`.
-Remove the bundle from the profile, add it again, reload the host, then reload
-the page. To pin a known commit, install `github:KonnectSuite/dsh-aryacode-polish#<tag>`.
-
-The central AryaCode market card is frozen at **0.120.0**, the last version
-published to npm. It still installs that version; it does not see later `main`
-commits.
-
-Manual, for development only:
-
-```bash
-node --import tsx/esm apps/cli/src/bin.ts plugin --profile web add <path-to-tgz>
-```
+![Polish: the AryaSearch card](docs/arya/aryasearch-card.png)
 
 ## Requirements
 
-- AryaCode `^0.2.1-rc.3`, verified additionally on **0.2.2-alpha.2** (build
-  `0.2.2-alpha.2.AryaCode.0.1.0`, 2026-10-28): installed into a clean
-  packaged profile, loaded live, and drew the workspace tree, the icon filter and
-  the footer line. The declared range (`dsh.engines.dsh`, `^0.2.1-rc.3`) predates
-  the 0.2.2 line, so a 0.2.2 prerelease falls outside it; the next release should
-  widen it to `^0.2.1-rc.3 || ^0.2.2-alpha.2`.
-- AryaCode with the Cordis plugin API (`@deepseek-ai/cordis ~4.0.4`).
-- Node `^22.19.0 || >=24.0.0` to build from source.
+| Component | Requirement |
+| --- | --- |
+| Host | DSH / AryaCode `^0.2.1-rc.3 \|\| ^0.2.2-alpha.2 \|\| ^0.3.0-rc.2` (verified on AryaCode 0.3.0-rc.2) |
+| Node.js | `^22.19.0 \|\| >=24.0.0` |
+| Host-provided peers | `@deepseek-ai/cordis` `>=4.0.4 <5.0.0`; `@deepseek-ai/dsh-compaction`, `-compaction-basic`, `dsh-llm`, `dsh-mcp-client`, `dsh-session`, `dsh-util-values`, `dsh-web` at `^0.2.1-rc.3 \|\| ^0.2.2-alpha.2 \|\| ^0.3.0-rc.2` |
+
+The peers are supplied by the running Host; they are not installed by this plugin.
+
+## Install into DSH / AryaCode
+
+### From the Arya plugin index (Discover)
+
+1. Open **Plugins -> Discover**.
+2. Choose **Add index source** (or the index menu -> **Manage index sources...**) and add:
+
+   ```text
+   https://cdn.jsdelivr.net/gh/KonnectSuite/arya-plugin-index@main/index.json
+   ```
+
+3. Find **AryaCode Polish**, open its page and press **Install**.
+
+### From Plugin Manager (Git)
+
+1. Open **Plugins -> Installed** and install a plugin from a Git spec.
+2. Enter `github:KonnectSuite/dsh-aryacode-polish` (default branch) or pin a release tag:
+   `github:KonnectSuite/dsh-aryacode-polish#v0.121.1`.
+3. Confirm the install and restart AryaCode if the Plugins page asks.
+
+### Not from npm
+
+AryaCode plugins are distributed from GitHub and the plugin index above. This plugin is **no
+longer installed from npm**; the registry copy may be missing or older.
+
+## Usage
+
+1. Open **Plugins -> Installed** and select **AryaCode Polish**.
+2. Turn on the switches you want. Each switch applies immediately; a volatile update does not
+   need a remount.
+3. The surfaces appear where the feature says: the MCP servers page in the sidebar, the search
+   card in chat, inline previews in messages, and so on. Feature pages are linked in the table
+   above.
+4. Turn a switch off to remove that feature's surface without uninstalling the bundle.
+
+## Configuration
+
+All settings are switches on the plugin's own settings page; there are no environment variables.
+The only runtime dependency is `zod`. The client build is produced by `npm run build:client` and
+inlined into the bundle.
 
 ## Development
 
-```bash
-pnpm install
-pnpm test        # patch shape, config accessors, feature seam, docs parity
-pnpm pack        # produces aryacode-dsh-aryacode-polish-<version>.tgz
+```powershell
+npm install        # or: pnpm install --frozen-lockfile
+npm run build:client
+npm test           # node --test: 238 tests
+npm run release
 ```
 
-Test on **Dev AryaCode** (`%LOCALAPPDATA%\AryaCode-dev\home`), never on the
-installed app.
+## Changelog
 
-## Layout
+See [CHANGELOG.md](CHANGELOG.md). This branch declares AryaCode 0.3.0-rc.2 in `engines.dsh`,
+`dsh.engines.dsh` and the peer ranges.
 
-```
-cordis.patch.yml     one insert, one row
-entries/polish.js    the row: Config derived from the registry, apply()
-entries/registry.js  the feature list — the one place a feature is declared
-entries/usage.js     the fold: model-attributed usage out of the session log
-entries/cost.js      the polishCost projection: rates, pricing, host mount
-entries/github.js    the GitHub route: gh token, repository list, clone, workspace
-entries/mcp.js       the MCP feature: server manager, store, one POST route
-entries/web-search.js the AryaSearch provider row: registration, pin policy, one route
-entries/config.js    volatile-reference accessors (resolve/flag/list/text)
-lib/index.js         mount point re-exporting the row
-client/face.js       browser face source: the Configure page and every surface
-client/arya.js       the shared style primitives every page draws on
-client/mcp.js        the MCP servers page: catalog, GitHub, paste, manual, drawer
-client/aryasearch.js the AryaSearch card in the Plugins page
-client/money.js      which wallet is shown, and how the amount is rendered
-client/account.js    the granted, timeout-bounded balance read
-client/switches.json the browser half of the seam — one entry per switch
-mcp/                 MCP validation, store, catalog, manager, route handler
-web/                 AryaSearch provider, its settings file and SearXNG mapping
-scripts/build-client.mjs  wraps client/*.js into lib/client.js
-lib/client.js        generated: the bundle the Shell loads
-locale/              card title and description (en, zh)
-docs/                feature notes and parked investigations
-test/                node --test specs
-```
+## License
 
-The Configure page is generated, not hand-maintained: `lib/client.js` is built
-from `client/face.js` and `client/switches.json` by `pnpm build:client` (which
-`pnpm pack` runs), and `test/client-face.spec.mjs` fails when `switches.json` and
-`entries/registry.js` disagree in either direction.
+[MIT](LICENSE).
 
-## Licence
+## Credits
 
-MIT © KonnectSuite
+KonnectSuite.
