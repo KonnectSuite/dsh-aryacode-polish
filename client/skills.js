@@ -1,7 +1,7 @@
 /**
  * The Skills page.
  *
- * A sidebar management surface beside MCP: a 300 px list grouped by where the
+ * A sidebar management surface beside MCP: a 360 px list grouped by where the
  * skill comes from (Workspace, Personal, Plugin, Built-in) beside a detail
  * pane, one primary action at the top of the list, an icon tile per row, chips
  * for state and a toast for outcomes.
@@ -67,9 +67,9 @@ const SKILLS_CSS = `
 [data-polish-skills] .sk-switch[aria-checked="false"] > span { background: var(--dsw-alias-label-secondary); }
 [data-polish-skills] .sk-scrim { position: fixed; inset: 0; background: rgba(0,0,0,0.56); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 60; }
 [data-polish-skills] .sk-sheet { width: min(760px, 100%); max-height: min(88vh, 820px); display: flex; flex-direction: column; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l2); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,0.32); overflow: hidden; animation: sk-pop 140ms ease-out; }
-[data-polish-skills] .sk-sheet-body { overflow: auto; padding: 0 20px 16px; }
-[data-polish-skills] .sk-sheet-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2); }
-[data-polish-skills] .sk-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; min-width: 0; }
+[data-polish-skills] .sk-sheet-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 20px 16px; overscroll-behavior: contain; }
+[data-polish-skills] .sk-sheet-foot { flex: 0 0 auto; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2); }
+[data-polish-skills] .sk-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; min-width: 0; }
 [data-polish-skills] .sk-label { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 [data-polish-skills] .sk-hint { font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
 [data-polish-skills] .sk-err { font-size: 11.5px; color: var(--dsw-alias-state-error-primary); }
@@ -227,7 +227,9 @@ function SkillsTile(props) {
 /** One row in the list. */
 function SkillsRow(props) {
   const skill = props.skill
-  const chip = skillsState(skill)
+  const state = skillsState(skill)
+  // The chip names an exception only: a normal enabled row stays clean so the name has room.
+  const chip = state.label === 'Enabled' ? null : state
   const disabled = skill.enabled !== true
   const busy = props.busy === true
   const readOnly = skill.readOnly === true
@@ -239,16 +241,14 @@ function SkillsRow(props) {
     'data-sk-source': skill.group,
     'data-sk-disabled': disabled ? 'true' : 'false',
     'aria-selected': props.selected === true,
-    title: skill.description || skill.name,
+    title: (skill.description || skill.name) + (readOnly ? ' \u00b7 read-only source' : ''),
     onClick: props.onSelect,
   },
   skEl(SkillsTile, { name: skill.name, size: 26 }),
   skEl('div', { style: { minWidth: 0, flex: '1 1 auto' } },
     skEl('div', { className: 'sk-row-name', title: skill.name }, skill.name),
     skEl('div', { className: 'sk-row-desc', title: skill.description || '' }, skill.description || (skill.valid === true ? 'No description' : (skill.errors && skill.errors[0]) || 'Needs attention'))),
-  skEl('span', { style: { display: 'inline-flex', gap: '4px', flex: '0 0 auto' } },
-    skEl(SkillsChip, { tone: chip.tone }, chip.label),
-    readOnly ? skEl(SkillsChip, { tone: SK_T.muted, title: 'Read-only source' }, 'read-only') : null),
+  chip !== null ? skEl(SkillsChip, { tone: chip.tone }, chip.label) : null,
   skEl(SkillsSwitch, {
     name: skill.name,
     enabled: skill.enabled === true,
@@ -476,7 +476,7 @@ function SkillsSheet(props) {
 
   return skEl('div', { className: 'sk-scrim', 'data-sk-sheet': mode, onClick: (event) => { if (event.target === event.currentTarget) requestClose() } },
     skEl('div', { className: 'sk-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-      skEl('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px 10px', gap: '8px' } },
+      skEl('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px 10px', gap: '8px', flex: '0 0 auto' } },
         skEl('h3', { style: { margin: 0, fontSize: '16px', fontWeight: 650 } }, title),
         skEl('button', { type: 'button', className: 'sk-btn sk-btn-ghost', 'aria-label': 'Close', onClick: requestClose }, 'Cancel')),
       skEl('div', { className: 'sk-sheet-body' },
@@ -489,6 +489,8 @@ function SkillsSheet(props) {
           skEl('div', { style: { marginTop: '8px', fontSize: '11.5px', color: SK_T.muted } }, 'A folder: pick its files with Ctrl+click, including SKILL.md.'),
           fileError ? skEl('div', { className: 'sk-err', role: 'alert', style: { marginTop: '6px' } }, fileError) : null,
           sourceName !== '' ? skEl('div', { className: 'sk-hint', style: { marginTop: '6px' } }, 'Read from ' + sourceName + ' \u2014 check the fields below, then Save.') : null) : null,
+        skEl('div', { 'data-sk-sheet-cols': '', style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', columnGap: '20px', alignItems: 'start' } },
+          skEl('div', { 'data-sk-col': 'fields' },
         mode !== 'duplicate' ? field('Name',
           skEl('input', { ref: nameRef, className: 'sk-input sk-mono', 'data-sk-field': 'name', value: draft.name, placeholder: 'my-skill', spellCheck: false, autoComplete: 'off', 'aria-invalid': nameError !== '', onChange: event => set('name', event.target.value) }),
           'Lowercase words joined by hyphens. The folder and the harness name match.',
@@ -503,13 +505,6 @@ function SkillsSheet(props) {
         field('When to use (optional)',
           skEl('textarea', { className: 'sk-input', 'data-sk-field': 'whenToUse', rows: 2, value: draft.whenToUse, onChange: event => set('whenToUse', event.target.value) }),
           'A sentence the model reads in the catalog to decide whether to load this skill.'),
-        mode !== 'duplicate' ? field('Instructions (Markdown)',
-          preview
-            ? skEl('pre', { className: 'sk-mono', style: { margin: 0, padding: '12px', borderRadius: '8px', border: '1px solid ' + SK_T.border, background: SK_T.surface, fontSize: '12px', lineHeight: 1.6, whiteSpace: 'pre-wrap', maxHeight: '220px', overflow: 'auto' } }, draft.body || '(empty)')
-            : skEl('textarea', { className: 'sk-input sk-mono', 'data-sk-field': 'body', rows: 8, style: { fontSize: '12px', lineHeight: 1.55 }, value: draft.body, onChange: event => set('body', event.target.value) }),
-          undefined) : null,
-        mode !== 'duplicate' ? skEl('div', { style: { display: 'flex', gap: '8px', marginBottom: '10px' } },
-          skEl('button', { type: 'button', className: 'sk-btn sk-btn-ghost', 'data-sk-preview-toggle': '', 'aria-pressed': preview, onClick: () => setPreview(current => !current) }, preview ? 'Back to editing' : 'Preview')) : null,
         mode !== 'duplicate' ? skEl('div', { style: { marginBottom: '12px' } },
           toggleRow('Model can invoke it', draft.model, value => set('model', value)),
           toggleRow('Available as /command', draft.user, value => set('user', value))) : null,
@@ -518,9 +513,19 @@ function SkillsSheet(props) {
           skEl('select', { className: 'sk-input', 'data-sk-field': 'destination', value: draft.destination, onChange: event => set('destination', event.target.value) },
             skEl('option', { value: 'personal' }, 'Personal \u2014 your skills folder'),
             skEl('option', { value: 'workspace' }, 'Workspace \u2014 this project\u2019s .agents/skills'))) : null,
+          ),
+          mode !== 'duplicate' ? skEl('div', { 'data-sk-col': 'body' },
+        mode !== 'duplicate' ? field('Instructions (Markdown)',
+          preview
+            ? skEl('pre', { className: 'sk-mono', style: { margin: 0, padding: '12px', borderRadius: '8px', border: '1px solid ' + SK_T.border, background: SK_T.surface, fontSize: '12px', lineHeight: 1.6, whiteSpace: 'pre-wrap', maxHeight: '220px', overflow: 'auto' } }, draft.body || '(empty)')
+            : skEl('textarea', { className: 'sk-input sk-mono', 'data-sk-field': 'body', rows: 8, style: { fontSize: '12px', lineHeight: 1.55 }, value: draft.body, onChange: event => set('body', event.target.value) }),
+          undefined) : null,
+        mode !== 'duplicate' ? skEl('div', { style: { display: 'flex', gap: '8px', marginBottom: '10px' } },
+          skEl('button', { type: 'button', className: 'sk-btn sk-btn-ghost', 'data-sk-preview-toggle': '', 'aria-pressed': preview, onClick: () => setPreview(current => !current) }, preview ? 'Back to editing' : 'Preview')) : null,
         mode !== 'duplicate' ? skEl('div', { className: 'sk-field' },
           skEl('div', { className: 'sk-label' }, 'Frontmatter preview'),
-          skEl('pre', { className: 'sk-mono', 'data-sk-frontmatter': '', style: { margin: 0, padding: '10px 12px', borderRadius: '8px', border: '1px solid ' + SK_T.border, background: SK_T.surface, fontSize: '11.5px', lineHeight: 1.55, whiteSpace: 'pre-wrap' } }, skillsFrontmatterPreview(draft))) : null,
+          skEl('pre', { className: 'sk-mono', 'data-sk-frontmatter': '', style: { margin: 0, padding: '10px 12px', borderRadius: '8px', border: '1px solid ' + SK_T.border, background: SK_T.surface, fontSize: '11.5px', lineHeight: 1.55, whiteSpace: 'pre-wrap', maxHeight: '132px', overflow: 'auto' } }, skillsFrontmatterPreview(draft))) : null,
+          ) : null),
         serverError !== '' ? skEl('div', { className: 'sk-err', role: 'alert', 'data-sk-server-error': '', style: { marginTop: '6px' } }, serverError) : null,
         discarding ? skEl('div', { role: 'alertdialog', style: { marginTop: '12px', padding: '12px', borderRadius: '10px', border: '1px solid ' + skTint(SK_T.warn, 40), background: skTint(SK_T.warn, 8) } },
           skEl('div', { style: { fontSize: '12.5px', fontWeight: 600 } }, 'You have unsaved changes. Discard them?'),
@@ -712,7 +717,7 @@ function SkillsPage(props) {
       role: 'listbox',
       'aria-label': 'Skills',
       onKeyDown: onListKeyDown,
-      style: { flex: narrow ? '1 1 auto' : '0 0 300px', width: narrow ? '100%' : '300px', maxWidth: narrow ? '100%' : '300px', overflow: 'auto', padding: '4px 10px 20px 14px', borderRight: narrow ? 'none' : '1px solid ' + SK_T.border, minHeight: 0 },
+      style: { flex: narrow ? '1 1 auto' : '0 0 360px', width: narrow ? '100%' : '360px', maxWidth: narrow ? '100%' : '360px', overflow: 'auto', padding: '4px 10px 20px 14px', borderRight: narrow ? 'none' : '1px solid ' + SK_T.border, minHeight: 0 },
     }, listChildren)
 
     const detail = skEl('div', { style: { flex: '1 1 auto', overflow: 'auto', minWidth: 0, minHeight: 0 } },

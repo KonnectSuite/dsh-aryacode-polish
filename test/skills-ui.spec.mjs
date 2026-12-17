@@ -130,3 +130,26 @@ test('the feature is declared once with its switch, and the removed features are
   assert.equal(bundle.includes('arya-hooks'), false)
   assert.equal(manifest.files.includes('client/**/*'), true)
 })
+
+test('the list row leaves room for the name: a chip only for an exception, no per-row read-only chip, a 360 px pane', () => {
+  const row = source.slice(source.indexOf('function SkillsRow(props)'), source.indexOf('function SkillsDetail(props)'))
+  assert.ok(row.includes("state.label === 'Enabled' ? null : state"), 'a normal enabled row carries no chip')
+  assert.ok(row.includes('chip !== null ? skEl(SkillsChip'), 'an exception state still names its chip')
+  assert.equal(row.includes("'read-only'"), false, 'the row carries no read-only chip')
+  assert.ok(source.includes("'0 0 360px'"), 'the list pane is 360 px wide')
+  assert.ok(source.includes("width: narrow ? '100%' : '360px'"), 'the pane width follows the flex basis')
+})
+
+test('the sheets fit the viewport: two columns on a wide sheet, the destination in the visible column, a pinned footer', () => {
+  assert.ok(source.includes("'data-sk-sheet-cols': ''"), 'the form is laid out in columns')
+  assert.ok(source.includes("gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))'"), 'one column when the sheet is narrow, two when it is wide')
+  assert.ok(source.includes("'data-sk-col': 'fields'") && source.includes("'data-sk-col': 'body'"), 'fields and body columns')
+  const a = source.indexOf("'data-sk-col': 'fields'")
+  const b = source.indexOf("'data-sk-col': 'body'")
+  assert.ok(a > 0 && b > a, 'the fields column comes first')
+  assert.ok(source.slice(a, b).includes("'Save to'"), 'the destination selector sits in the fields column, in view')
+  assert.ok(source.slice(a, b).includes("'Model can invoke it'"), 'the invocation toggles sit in the fields column')
+  assert.ok(source.slice(b).includes('Frontmatter preview'), 'the frontmatter preview sits in the body column')
+  assert.ok(source.includes('.sk-sheet-body { flex: 1 1 auto; min-height: 0; overflow: auto;'), 'the body is the only scrolling part')
+  assert.ok(source.includes('.sk-sheet-foot { flex: 0 0 auto;'), 'the footer never scrolls away')
+})
