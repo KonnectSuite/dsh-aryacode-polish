@@ -2785,22 +2785,21 @@ return {
         inject: () => ({ configForms }),
       }, GithubStatus))
     })
-    // Memory is its own section: it belongs to the profile, not to a preset, and
-    // the switch beside it can be off while the page still explains itself.
-    ctx.slots.inject('settings.section', () => ctx.slots.register({
-      name: 'settings.section',
-      id: 'arya-memory',
-      order: 61,
-      label: () => 'Memory',
+    // Skills sits beside MCP for the same reason: what the model can invoke is
+    // navigation-time work rather than an errand into a dialog. The entry and its
+    // page share one id, so the row selects it, and the page is the whole manager:
+    // sources, list, detail, add, edit, duplicate and delete.
+    ctx.slots.inject('main', () => ctx.slots.register({
+      name: 'main',
+      key: 'skills',
       inject: () => ({}),
-    }, AryaMemoryPage))
-    ctx.slots.inject('settings.section', () => ctx.slots.register({
-      name: 'settings.section',
-      id: 'arya-hooks',
-      order: 62,
-      label: () => 'Hooks',
-      inject: () => ({}),
-    }, AryaHooksPage))
+    }, SkillsPage))
+    ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+      name: 'sidebar.panellist',
+      id: 'skills',
+      order: 12,
+      label: () => 'Skills',
+    }, SkillsSidebarIcon))
     // AryaSearch sits next to the shipped Web search card, because that is where
     // the harness keeps search-provider configuration.
     ctx.slots.inject('plugins.item', () => ctx.slots.register({
@@ -2841,4 +2840,6 @@ return {
       inject: () => ({ configForms }),
     }, WorkspaceSourceFlow))
   },
+  // The page components, for a render harness: the Shell never reads this.
+  __ui: { SkillsPage, SkillsSidebarIcon },
 }

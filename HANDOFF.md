@@ -286,3 +286,25 @@ the fallback for the last npm version.
    is one entry in `apps/desktop/src/starter-plugins.ts`.
 5. The next features are whatever the user names — the seam is ready, and one
    feature is one registry entry plus one switch entry plus its surface.
+
+## 0.122.0 — Skills manager; memory and hooks removed
+
+- **Skills page** (`client/skills.js`, `entries/skills.js`, `entries/skills-fs.js`,
+  `entries/skills-edit.js`): a sidebar row `skills` beside `mcp-servers`
+  (`main` key `skills`, `sidebar.panellist` id `skills`, order 12), one POST route
+  `/api/polish.skills`, one switch `skillsManager`. Enable/disable writes the
+  harness's two frontmatter keys; delete moves the skill to
+  `<dshHome>/polish/skills-trash/`. Only `<dshHome>/skills` (Personal) and the
+  workspace's `.agents/skills` are writable; `.dsh/skills`, `~/.agents/skills`,
+  plugin and bundled roots are read-only. Plugin/built-in roots are only
+  scanned when the host exposes them (`POLISH_SKILLS_PLUGIN_DIRS`,
+  `DSH_BUNDLED_SKILL_DIR`); in the packaged app the preset skills sit inside the
+  app archive, so those groups normally list nothing.
+- **Memory and hooks are gone** (`entries/memory*.js`, `entries/hooks*.js`,
+  `client/memory.js`, `client/hooks.js`, their specs and docs). Their data files
+  `polish/memory.json` and `polish/hooks.json` are deliberately left on disk
+  untouched — no code deletes or rewrites them.
+- **AryaSearch**: result mapping drops non-http(s) or hostless URLs
+  (`web/provider.js` `isUsableResultUrl`). Fetching still uses the harness's
+  HTTP fetch provider.
+- Run the suite with the app's Node 24; the test list is in `package.json`.

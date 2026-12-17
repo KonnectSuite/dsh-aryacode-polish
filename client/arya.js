@@ -1,8 +1,8 @@
 /**
  * The shared look of this face: theme tokens and the small primitives every page uses.
  *
- * Every colour is a DSH theme token, so the Memory page, the Hooks page and the
- * AryaSearch card follow light and dark mode with the rest of the app. Nothing
+ * Every colour is a DSH theme token, so the Skills page and the AryaSearch card
+ * follow light and dark mode with the rest of the app. Nothing
  * here opens a connection or renders a nested document; these are styles and one
  * chip.
  *

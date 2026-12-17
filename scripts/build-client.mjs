@@ -22,8 +22,7 @@ const declaration = JSON.parse(readFileSync(new URL('client/switches.json', root
 const money = readFileSync(new URL('client/money.js', root), 'utf8')
 const account = readFileSync(new URL('client/account.js', root), 'utf8')
 const arya = readFileSync(new URL('client/arya.js', root), 'utf8')
-const memory = readFileSync(new URL('client/memory.js', root), 'utf8')
-const hooks = readFileSync(new URL('client/hooks.js', root), 'utf8')
+const skills = readFileSync(new URL('client/skills.js', root), 'utf8')
 const mcp = readFileSync(new URL('client/mcp.js', root), 'utf8')
 const mcpIcons = readFileSync(new URL('client/mcp-icons.js', root), 'utf8')
 const aryasearch = readFileSync(new URL('client/aryasearch.js', root), 'utf8')
@@ -84,10 +83,6 @@ ${indent(account.trimEnd().replace(/^export /gm, ''))}
 
 ${indent(arya.trimEnd())}
 
-${indent(memory.trimEnd())}
-
-${indent(hooks.trimEnd())}
-
 ${indent(mcpIcons.trimEnd().replace(/^export /gm, ''))}
 
 ${indent(mcp.trimEnd())}
@@ -95,6 +90,8 @@ ${indent(mcp.trimEnd())}
 ${indent(aryasearch.trimEnd())}
 
 ${indent(preview.trimEnd().replace(/^export /gm, ''))}
+
+${indent(skills.trimEnd())}
 
 ${indent(face.trimEnd())}
   },

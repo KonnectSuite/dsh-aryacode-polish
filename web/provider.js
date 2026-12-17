@@ -176,12 +176,25 @@ function decodeEntities(text) {
  * @returns {{ result: { sources: object[], content?: string, truncated: boolean }, diagnostics: object }} the
  *   normalized result and what the Test button reports.
  */
+export function isUsableResultUrl(url) {
+  if (typeof url !== 'string' || url === '') return false
+  // The WHATWG parser forgives `http:///path` and treats `path`'s first word as
+  // the host, so the raw text is checked first: a scheme, then a host at once.
+  if (!/^https?:\/\/[^\s/?#]/i.test(url)) return false
+  try {
+    const parsed = new URL(url)
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname !== ''
+  } catch {
+    return false
+  }
+}
+
 export function mapSearchResponse(body) {
   const seen = new Set()
   const sources = []
   for (const item of Array.isArray(body?.results) ? body.results : []) {
     const url = typeof item?.url === 'string' ? item.url : ''
-    if (url === '' || seen.has(url)) continue
+    if (!isUsableResultUrl(url) || seen.has(url)) continue
     seen.add(url)
     const title = typeof item.title === 'string' ? decodeEntities(item.title) : ''
     const snippet = typeof item.content === 'string' ? decodeEntities(item.content) : ''

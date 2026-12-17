@@ -1,6 +1,6 @@
 # AryaCode Polish
 
-[![Version](https://img.shields.io/badge/version-0.121.2-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.122.0-informational.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![DSH 0.3.0-rc.2](https://img.shields.io/badge/DSH-0.3.0--rc.2-6b4fbb.svg)
 
@@ -19,10 +19,9 @@ documentation:
 | --- | --- | --- |
 | MCP servers | Browse a catalogue of MCP servers, inspect details and tools, export a configuration | [docs/mcp-servers.md](docs/mcp-servers.md) |
 | AryaSearch | Web search card, source list and a test surface | [docs/aryasearch.md](docs/aryasearch.md) |
+| Skills | The Skills page beside MCP: see every skill the harness reads, add one from a form or a file, edit, enable or disable, duplicate and delete to the trash folder | [docs/skills.md](docs/skills.md) |
 | Plan review | Review and answer an agent's plan or question before it continues | [docs/gui.md](docs/gui.md) |
-| Hooks | Inspect and manage automation hooks | [docs/hooks.md](docs/hooks.md) |
 | Inline previews | Preview files and links inside the conversation | [docs/inline-previews.md](docs/inline-previews.md) |
-| Memory | View and manage what the assistant remembers | [docs/memory.md](docs/memory.md) |
 | GitHub workspaces | Workspace helpers for GitHub-backed projects | [docs/github-workspaces.md](docs/github-workspaces.md) |
 | Workspace folder | Open the workspace folder and related row actions | [docs/workspace-folder.md](docs/workspace-folder.md) |
 | Usage and cost | Show a usage/cost readout computed from the usage records | see [README section](docs/gui.md) |
@@ -45,9 +44,8 @@ and each has its own switch on the plugin's settings page:
 | Right-panel screenshot (`panelScreenshot`) | Copy the open right panel into the chat as an image, and onto the clipboard. |
 | Inline previews in the chat (`inlinePreviews`) | Render the HTML, SVG and image files a turn wrote, under its message, in a sandboxed frame. |
 | MCP servers (`mcpManager`) | Add and manage Model Context Protocol servers from Settings -> MCP servers. |
-| Cross-session memory (`memory`) | Keep short notes across sessions, recalled into the system prompt as quoted context and managed from Settings -> Memory. |
-| Lifecycle hooks (`hooks`) | Run a command when a turn stops, a session errors, or a checkpoint lands; rules live in `polish/hooks.json`. |
 | AryaSearch provider (`aryaSearch`) | Search through your own SearXNG instance, so web_search keeps working without a DeepSeek key. |
+| Skills manager (`skillsManager`) | Manage the skills the model can use from the Skills page: add, edit, enable or disable, duplicate and delete them. |
 
 ## Screenshots
 

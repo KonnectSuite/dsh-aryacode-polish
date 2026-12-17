@@ -1,3 +1,58 @@
+## [0.122.0] - 2026-12-17
+
+### Added
+
+- **Skills manager: a Skills page beside MCP.** A sidebar row **Skills** opens a
+  master–detail manager over the folders the harness's `skill-filesystem`
+  provider reads: Workspace (`.agents/skills`, `.dsh/skills`), Personal
+  (`<dshHome>/skills`, with the shared `~/.agents/skills` beside it), Plugin and
+  Built-in (shown when the host exposes a folder for them). The list is grouped
+  by source with counts, a search box over name, description, when-to-use and
+  path, a state chip per row and a switch at the right. The detail pane shows
+  the name, source, path with Copy, description, when-to-use, both invocation
+  flags and the instructions. **Add skill** opens a sheet with two tabs — a new
+  skill (name, description, when-to-use, Markdown with Preview, the two
+  invocation toggles, a live frontmatter preview, Personal or Workspace) or one
+  read from a `SKILL.md` file or folder — with inline validation (kebab-case
+  name, required description, duplicate name in a source). **Edit**, **Duplicate**
+  and **Delete** (a confirmation naming the skill, its file and its folder; the
+  skill is moved to `<dshHome>/polish/skills-trash/`, never hard-deleted) sit in
+  the detail pane.
+- **Enable and disable is the harness's own file contract.** Turning the switch
+  off writes `disable-model-invocation: true` and `user-invocable: false` into
+  the skill's frontmatter; turning it on removes both keys. Nothing is kept
+  beside the file, so the page is what the harness reads on its next model step.
+  Edits are line-surgical: only the keys the page owns are touched and every
+  other line — comments, ordering, `metadata`, unknown keys — is written back
+  verbatim, with the file's BOM and line endings kept and an atomic write. Only
+  Personal and the workspace's own `.agents/skills` are writable; other roots
+  are listed read-only.
+- New host route `/api/polish.skills` (one POST, an `action` field: `list`,
+  `create`, `update`, `toggle`, `duplicate`, `delete`) and the `skillsManager`
+  switch, on by default. `docs/skills.md` documents the page and the files.
+
+### Removed
+
+- **Cross-session memory and Lifecycle hooks.** Both features are retired: their
+  registry entries and switches, host halves (`entries/memory.js`,
+  `entries/memory-store.js`, `entries/hooks.js`, `entries/hooks-config.js`),
+  client pages, tests and docs are gone, and the `api/polish.memory` and
+  `api/polish.hooks` routes no longer exist. **Existing data files are left
+  exactly where they are**: `<dshHome>/polish/memory.json` and
+  `<dshHome>/polish/hooks.json` are never deleted, moved or rewritten by this
+  release; the plugin simply stops reading them. They are safe to delete by
+  hand.
+
+### Changed
+
+- **AryaSearch drops malformed result URLs.** An engine sometimes answers with
+  `http:///go/v1/…` (an empty host); mapping now keeps only absolute `http:` and
+  `https:` URLs with a host, so the source list holds only links the model can
+  open. SearXNG has no fetch provider, so `web_fetch` keeps using the harness's
+  anonymous HTTP fetch provider; searching goes through AryaSearch. With only
+  the Tailscale address configured, put `http://127.0.0.1:8888` in the card's
+  Fallback URL field so a Tailscale outage still has a local address to use.
+
 ## [0.121.2] - 2026-12-16
 
 ### Changed

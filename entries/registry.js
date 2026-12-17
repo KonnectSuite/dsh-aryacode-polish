@@ -29,8 +29,7 @@ import { mountPreview } from './preview.js'
 import { mountCost } from './cost.js'
 import { mountFolders } from './folders.js'
 import { mountGithub } from './github.js'
-import { mountHooks } from './hooks.js'
-import { mountMemory } from './memory.js'
+import { mountSkillsManager } from './skills.js'
 
 /**
  * Every feature this bundle ships. Spelling corrections are investigated and
@@ -87,18 +86,11 @@ export const features = [
     mount: mountPreview,
   },
   {
-    id: 'memory',
-    label: 'Cross-session memory',
-    description: 'Keep short notes across sessions. Recalled into the system prompt as quoted context, and managed from Settings → Memory.',
+    id: 'skillsManager',
+    label: 'Skills manager',
+    description: 'Manage the skills the model can use from the Skills page: add, edit, enable or disable, duplicate and delete them.',
     defaultOn: true,
-    mount: mountMemory,
-  },
-  {
-    id: 'hooks',
-    label: 'Lifecycle hooks',
-    description: 'Run a command when a turn stops, a session errors, or a checkpoint lands. Rules live in polish/hooks.json; Settings → Hooks lists and validates them.',
-    defaultOn: true,
-    mount: mountHooks,
+    mount: mountSkillsManager,
   },
   {
     id: 'mcpManager',
