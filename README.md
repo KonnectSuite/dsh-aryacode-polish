@@ -57,6 +57,10 @@ and each has its own switch on the plugin's settings page:
 
 ![Polish: the AryaSearch card](docs/arya/aryasearch-card.png)
 
+![Polish: Skills page: every skill the harness reads, with the detail pane](docs/skills/skills-01-list.png)
+
+![Polish: Add a skill: the sheet with its fields and inline validation](docs/skills/skills-04-add-sheet.png)
+
 ## Requirements
 
 | Component | Requirement |
@@ -84,7 +88,7 @@ The peers are supplied by the running Host; they are not installed by this plugi
 
 1. Open **Plugins -> Installed** and install a plugin from a Git spec.
 2. Enter `github:KonnectSuite/dsh-aryacode-polish` (default branch) or pin a release tag:
-   `github:KonnectSuite/dsh-aryacode-polish#v0.121.2`.
+   `github:KonnectSuite/dsh-aryacode-polish#v0.122.0`.
 3. Confirm the install and restart AryaCode if the Plugins page asks.
 
 ### Not from npm
@@ -113,7 +117,7 @@ inlined into the bundle.
 ```powershell
 npm install        # or: pnpm install --frozen-lockfile
 npm run build:client
-npm test           # node --test: 238 tests
+npm test           # node --test: 261 tests
 npm run release
 ```
 

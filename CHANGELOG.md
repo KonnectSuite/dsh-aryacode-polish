@@ -53,6 +53,15 @@
   the Tailscale address configured, put `http://127.0.0.1:8888` in the card's
   Fallback URL field so a Tailscale outage still has a local address to use.
 
+### Documentation
+
+- **Skills page docs with screenshots.** `docs/skills.md` is now a walkthrough —
+  what the page is and what it uses, then how to find, read, switch, add, edit,
+  duplicate and delete a skill — with thirteen captures in `docs/skills/` (the
+  list and detail, a toggle off, the Add, Edit and Delete sheets, validation,
+  dark theme, the narrow layout and the empty states). The README
+  Screenshots section shows the Skills list and the Add sheet.
+
 ## [0.121.2] - 2026-12-16
 
 ### Changed
