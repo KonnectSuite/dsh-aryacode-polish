@@ -9,28 +9,28 @@ importers:
   .:
     dependencies:
       '@deepseek-ai/cordis':
-        specifier: ~4.0.4
+        specifier: '>=4.0.4 <5.0.0'
         version: 4.0.5
       '@deepseek-ai/dsh-compaction':
-        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2
+        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2
         version: 0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)(@deepseek-ai/dsh-brand@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5))(@deepseek-ai/dsh-commands@0.2.2-alpha.2(092c68847192d2058ccbf6198aacdd78))(@deepseek-ai/dsh-llm@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5))(@deepseek-ai/dsh-session@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)(@deepseek-ai/dsh-scope@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)))
       '@deepseek-ai/dsh-compaction-basic':
-        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2
+        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2
         version: 0.2.2-alpha.2(47eb25b2471e925fd5d8b8e1e0145635)
       '@deepseek-ai/dsh-llm':
-        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2
+        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2
         version: 0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)
       '@deepseek-ai/dsh-mcp-client':
-        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2
+        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2
         version: 0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)(@deepseek-ai/dsh-attachment@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)(@deepseek-ai/dsh-brand@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)))(@deepseek-ai/dsh-llm@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5))(@deepseek-ai/dsh-scope@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5))(@deepseek-ai/dsh-subprocess@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)(@deepseek-ai/dsh-http-proxy@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)))(@deepseek-ai/dsh-system-prompt@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)(@deepseek-ai/dsh-llm@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5))(@deepseek-ai/dsh-scope@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)))(@deepseek-ai/dsh-timeout@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5))(@deepseek-ai/dsh-tools@0.2.2-alpha.2(052033395d85f6f6af6baa08f3deaa59))
       '@deepseek-ai/dsh-session':
-        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2
+        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2
         version: 0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)(@deepseek-ai/dsh-scope@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5))
       '@deepseek-ai/dsh-util-values':
-        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2
+        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2
         version: 0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)
       '@deepseek-ai/dsh-web':
-        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2
+        specifier: ^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2
         version: 0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5)(@deepseek-ai/dsh-llm@0.2.2-alpha.2(@deepseek-ai/cordis@4.0.5))
       zod:
         specifier: ^4.4.3
