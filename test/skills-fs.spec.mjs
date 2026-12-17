@@ -86,9 +86,10 @@ test('skill names are held to the harness grammar and the Windows rules', () => 
 })
 
 test('the homes follow DSH_HOME, ARYACODE_HOME and the defaults', () => {
-  assert.deepEqual(harnessHomes({ DSH_HOME: 'C:\\h' }, 'C:\\Users\\x'), { dshHome: 'C:\\h', agentsHome: 'C:\\Users\\x\\.agents' })
-  assert.deepEqual(harnessHomes({ ARYACODE_HOME: 'C:\\a' }, 'C:\\Users\\x'), { dshHome: 'C:\\a', agentsHome: 'C:\\Users\\x\\.agents' })
-  assert.deepEqual(harnessHomes({}, 'C:\\Users\\x'), { dshHome: 'C:\\Users\\x\\.aryacode', agentsHome: 'C:\\Users\\x\\.agents' })
+  const home = 'C:\\Users\\x'
+  assert.deepEqual(harnessHomes({ DSH_HOME: 'C:\\h' }, home), { dshHome: 'C:\\h', agentsHome: join(home, '.agents') })
+  assert.deepEqual(harnessHomes({ ARYACODE_HOME: 'C:\\a' }, home), { dshHome: 'C:\\a', agentsHome: join(home, '.agents') })
+  assert.deepEqual(harnessHomes({}, home), { dshHome: join(home, '.aryacode'), agentsHome: join(home, '.agents') })
   assert.deepEqual(harnessHomes({ DSH_HOME: 'C:\\h', DSH_AGENTS_HOME: 'C:\\g' }, 'C:\\x'), { dshHome: 'C:\\h', agentsHome: 'C:\\g' })
 })
 
