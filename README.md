@@ -1,8 +1,8 @@
 # AryaCode Polish
 
-[![Version](https://img.shields.io/badge/version-0.122.0-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.122.1-informational.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![DSH 0.3.0-rc.2](https://img.shields.io/badge/DSH-0.3.0--rc.2-6b4fbb.svg)
+![DSH 0.4.0-rc.2](https://img.shields.io/badge/DSH-0.4.0--rc.2-6b4fbb.svg)
 
 One install for the small things that make AryaCode feel finished.
 
@@ -65,9 +65,9 @@ and each has its own switch on the plugin's settings page:
 
 | Component | Requirement |
 | --- | --- |
-| Host | DSH / AryaCode `^0.2.1-rc.3 \|\| ^0.2.2-alpha.2 \|\| ^0.3.0-rc.2` (verified on AryaCode 0.3.0-rc.2) |
+| Host | DSH / AryaCode `^0.2.1-rc.3 \|\| ^0.2.2-alpha.2 \|\| ^0.3.0-rc.2 \|\| ^0.4.0-rc.2` (verified on AryaCode 0.4.0-rc.2) |
 | Node.js | `^22.19.0 \|\| >=24.0.0` |
-| Host-provided peers | `@deepseek-ai/cordis` `>=4.0.4 <5.0.0`; `@deepseek-ai/dsh-compaction`, `-compaction-basic`, `dsh-llm`, `dsh-mcp-client`, `dsh-session`, `dsh-util-values`, `dsh-web` at `^0.2.1-rc.3 \|\| ^0.2.2-alpha.2 \|\| ^0.3.0-rc.2` |
+| Host-provided peers | `@deepseek-ai/cordis` `>=4.0.4 <5.0.0`; `@deepseek-ai/dsh-compaction`, `-compaction-basic`, `dsh-llm`, `dsh-mcp-client`, `dsh-session`, `dsh-util-values`, `dsh-web` at `^0.2.1-rc.3 \|\| ^0.2.2-alpha.2 \|\| ^0.3.0-rc.2 \|\| ^0.4.0-rc.2` |
 
 The peers are supplied by the running Host; they are not installed by this plugin.
 
@@ -88,7 +88,7 @@ The peers are supplied by the running Host; they are not installed by this plugi
 
 1. Open **Plugins -> Installed** and install a plugin from a Git spec.
 2. Enter `github:KonnectSuite/dsh-aryacode-polish` (default branch) or pin a release tag:
-   `github:KonnectSuite/dsh-aryacode-polish#v0.122.0`.
+   `github:KonnectSuite/dsh-aryacode-polish#v0.122.1`.
 3. Confirm the install and restart AryaCode if the Plugins page asks.
 
 ### Not from npm
@@ -123,7 +123,7 @@ npm run release
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). This branch declares AryaCode 0.3.0-rc.2 in `engines.dsh`,
+See [CHANGELOG.md](CHANGELOG.md). This branch declares AryaCode 0.4.0-rc.2 in `engines.dsh`,
 `dsh.engines.dsh` and the peer ranges.
 
 ## License

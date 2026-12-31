@@ -12,6 +12,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { features } from '../entries/registry.js'
+import { canOpenFolderAnswer, openWorkspaceFolder, supportsOpenWorkspaceFolder } from '../client/open-folder.js'
 
 const root = new URL('../', import.meta.url)
 const read = path => readFileSync(new URL(path, root), 'utf8')
@@ -298,18 +299,30 @@ test('a cloned repository becomes a workspace through the Workspace service', ()
   assert.ok(bundle.includes('data-polish-github'), 'the dialog and its entry are addressable for verification')
 })
 
-test('the workspace row opens the folder through the Session Remote', () => {
+test('the workspace row opens the folder through the desktop-files Remote and keeps the old fallback', () => {
   assert.ok(
-    bundle.includes('openWorkspacePath('),
-    'opening a folder is the Session Remote method, not a shell hack',
+    bundle.includes("inject(['workspaces', 'remote', 'remote:desktopFiles']"),
+    '0.4 requires the desktop-files Remote namespace to be declared in the injection',
   )
   assert.ok(
-    bundle.includes('canOpenWorkspacePath('),
-    'the Host is asked whether it can open a path before the row is offered',
+    bundle.includes('remote.desktopFiles'),
+    'the row opens through the desktop-files Remote, not the Session Remote',
+  )
+  assert.ok(
+    bundle.includes("open({ path: workspace.path, action: 'reveal' })"),
+    'the current bridge is canOpen/open with an explicit reveal action',
+  )
+  assert.ok(
+    bundle.includes('openWorkspacePath(') && bundle.includes('canOpenWorkspacePath('),
+    'hosts before 0.2.3-alpha.3 keep their old Session Remote row',
   )
   assert.ok(
     bundle.includes("inject(['workspaces', 'remote', 'remote.session']"),
-    'the workspace row declares every service it reaches; the Shell refuses an undeclared namespace',
+    'the fallback still declares the Session Remote namespace',
+  )
+  assert.ok(
+    bundle.includes('supportsOpenWorkspaceFolder(remote)'),
+    'the fallback is skipped when the old Session methods are gone',
   )
   // A plugin may not reach into a row the Shell draws. The folder row therefore
   // stays a menu row of its own, and the workspace row is reached the sanctioned
@@ -319,6 +332,71 @@ test('the workspace row opens the folder through the Session Remote', () => {
     !bundle.includes('data-row-key'),
     'no private row attribute is patched: a release would erase that',
   )
+})
+
+test('the current folder bridge calls canOpen and open with reveal', async () => {
+  const calls = []
+  const remote = {
+    canOpen: async () => {
+      calls.push(['canOpen'])
+      return { ok: true, value: true }
+    },
+    open: async (request) => {
+      calls.push(['open', request])
+      return { ok: true }
+    },
+  }
+  await openWorkspaceFolder(remote, { path: 'C:\\project' })
+  assert.deepEqual(calls, [
+    ['canOpen'],
+    ['open', { path: 'C:\\project', action: 'reveal' }],
+  ])
+})
+
+test('the folder bridge accepts the plain boolean a current Host can answer', async () => {
+  const remote = {
+    canOpen: async () => true,
+    open: async () => undefined,
+  }
+  await openWorkspaceFolder(remote, { path: 'C:\\project' })
+  assert.equal(canOpenFolderAnswer({ ok: true, value: true }), true)
+  assert.equal(canOpenFolderAnswer({ ok: true, value: false }), false)
+  assert.equal(canOpenFolderAnswer(true), true)
+  assert.equal(canOpenFolderAnswer(false), false)
+  assert.equal(supportsOpenWorkspaceFolder(remote), true)
+})
+
+test('the folder bridge throws when the current Host cannot or will not open', async () => {
+  await assert.rejects(
+    openWorkspaceFolder({ canOpen: async () => false, open: async () => undefined }, { path: 'C:\\project' }),
+    /cannot open a folder/,
+  )
+  await assert.rejects(
+    openWorkspaceFolder({ canOpen: async () => true, open: async () => ({ ok: false }) }, { path: 'C:\\project' }),
+    /refused to open the folder/,
+  )
+})
+
+test('earlier Hosts still open through the Session Remote', async () => {
+  const calls = []
+  const remote = {
+    canOpenWorkspacePath: async () => {
+      calls.push(['canOpenWorkspacePath'])
+      return true
+    },
+    openWorkspacePath: async (request) => {
+      calls.push(['openWorkspacePath', request])
+      return { ok: true }
+    },
+  }
+  assert.equal(supportsOpenWorkspaceFolder(remote), true)
+  await openWorkspaceFolder(remote, { path: 'C:\\project' })
+  assert.deepEqual(calls, [
+    ['canOpenWorkspacePath'],
+    ['openWorkspacePath', { path: 'C:\\project' }],
+  ])
+  assert.equal(supportsOpenWorkspaceFolder({}), false)
+  await assert.rejects(openWorkspaceFolder({}, { path: 'C:\\project' }), /cannot open a folder/)
 })
 
 test('the balance line registers only where the account namespace exists', () => {

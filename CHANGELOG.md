@@ -1,3 +1,21 @@
+## [0.122.1] - 2026-12-30
+
+### Fixed
+
+- **Runs on AryaCode 0.4.0-rc.2.** The top-level `engines.dsh`, the one the Harness reads,
+  now declares `^0.2.1-rc.3 || ^0.2.2-alpha.2 || ^0.3.0-rc.2 || ^0.4.0-rc.2`; `dsh.engines.dsh`
+  and the seven `@deepseek-ai/dsh-*` peers gained the same range. No other switch changed.
+- **Open workspace folder uses the 0.4 desktop bridge.** The Host moved the folder action from
+  the Session Remote (`canOpenWorkspacePath` / `openWorkspacePath`) to the desktop-files Remote
+  (`canOpen` / `open({ path, action: 'reveal' })`). The Session menu row now registers one row
+  through the current bridge, and keeps the old Session call only on hosts that still have it.
+  A 0.4 Host no longer offers a row whose click could only fail.
+
+### Documentation
+
+- `docs/workspace-folder.md` names the current Remote and records the old Session fallback.
+  `test/client-face.spec.mjs` covers the current bridge, the old bridge, and both refusal paths.
+
 ## [0.122.0] - 2026-12-17
 
 ### Added

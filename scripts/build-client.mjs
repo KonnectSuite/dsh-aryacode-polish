@@ -27,6 +27,7 @@ const mcp = readFileSync(new URL('client/mcp.js', root), 'utf8')
 const mcpIcons = readFileSync(new URL('client/mcp-icons.js', root), 'utf8')
 const aryasearch = readFileSync(new URL('client/aryasearch.js', root), 'utf8')
 const preview = readFileSync(new URL('client/preview.js', root), 'utf8')
+const openFolder = readFileSync(new URL('client/open-folder.js', root), 'utf8')
 const face = readFileSync(new URL('client/face.js', root), 'utf8')
 /*
  * html2canvas is the one third-party script the face needs: the right panel can
@@ -90,6 +91,8 @@ ${indent(mcp.trimEnd())}
 ${indent(aryasearch.trimEnd())}
 
 ${indent(preview.trimEnd().replace(/^export /gm, ''))}
+
+${indent(openFolder.trimEnd().replace(/^export /gm, ''))}
 
 ${indent(skills.trimEnd())}
 

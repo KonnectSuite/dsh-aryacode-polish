@@ -9,8 +9,10 @@ manager (Explorer on Windows, Finder on macOS, the desktop's file manager elsewh
 - Switch: `openWorkspaceFolder` (on by default).
 - Seat: `sidebar.workspaces.session.menu.item`, registered as `polish-open-folder`
   at `order: 460`, after the shipped `session-id` row at `450`.
-- Host call: `ctx.remote.session.openWorkspacePath({ path })`, gated by
-  `ctx.remote.session.canOpenWorkspacePath()`.
+- Host call: `ctx.remote.desktopFiles.open({ path, action: 'reveal' })`, gated by
+  `ctx.remote.desktopFiles.canOpen()`.
+- Older hosts: `ctx.remote.session.openWorkspacePath({ path })`, gated by
+  `ctx.remote.session.canOpenWorkspacePath()`. The row registers only one of the two.
 - Path source: the Workspace snapshot (`ctx.workspaces.list`), matched through
   `WorkspaceView.sessionIds`.
 
@@ -51,8 +53,11 @@ a normal harness update, which is exactly the future the decision was protecting
 
 - Slot contract: `packages/client/ui-workspace/src/client/contract/slots.ts:152-205`.
 - Shipped row to copy: `packages/client/ui-workspace/src/client/session-actions/SessionId.tsx`.
-- Remote methods: `packages/api/session-controller/src/index.ts:336-339`
-  (`canOpenWorkspacePath`) and `:357-367` (`openWorkspacePath`).
+- Current Remote methods: `packages/api/workspace-files/src/desktop-files.ts` (`canOpen` /
+  `open`), mounted as the `desktopFiles` namespace of `remote` and declared as
+  `remote:desktopFiles` on the plugin's inject list.
+- Before 0.2.3-alpha.3 the methods lived in `packages/api/session-controller/src/index.ts`
+  (`canOpenWorkspacePath` / `openWorkspacePath`); that pair is now only the fallback.
 - Windows reveal path: `packages/util/native-command/src/path-opener.ts:307`
   (`runExplorer(['/select,', …])`); `open-in-app` is mounted in the web bundle at
   `packages/bundle/web-app/cordis.patch.yml:73-81`, so this works under `start:web`.

@@ -2733,31 +2733,32 @@ return {
         inject: () => ({ configForms, loadBalance }),
       }, BalancePill))
     })
-    // The Workspace service and the Session Remote are both required for the menu
-    // row: it reads the folder from the first and opens it through the second.
-    // They are declared on the inject list because a Remote namespace may not be
-    // read through `ctx.get` — the Shell's guard refuses it.
-    ctx.inject(['workspaces', 'remote', 'remote.session'], (workspaceCtx) => {
-      const openFolder = async (workspace) => {
-        const remote = workspaceCtx.remote.session
-        // A Remote method answers an envelope (`{ ok, value }`), not the bare
-        // return value; a Shell that answered a plain boolean is tolerated too.
-        const answer = await remote.canOpenWorkspacePath()
-        const available = answer !== null && typeof answer === 'object'
-          ? answer.ok === true && answer.value === true
-          : answer === true
-        if (!available) throw new Error('this Host cannot open a folder')
-        const result = await remote.openWorkspacePath({ path: workspace.path })
-        if (result !== null && typeof result === 'object' && 'ok' in result && result.ok !== true) {
-          throw new Error('the Host refused to open the folder')
-        }
-      }
+    // The Workspace service and the Host's desktop bridge are both required for
+    // the menu row: it reads the folder from the first and opens it through the
+    // second. The Remote namespace is declared on the inject list because the
+    // Shell's guard refuses a namespace read through `ctx.get`.
+    let openFolderRowRegistered = false
+    const registerOpenFolder = (workspaceCtx, remote) => {
+      if (openFolderRowRegistered) return
+      openFolderRowRegistered = true
+      const openFolder = workspace => openWorkspaceFolder(remote, workspace)
       workspaceCtx.slots.inject('sidebar.workspaces.session.menu.item', () => workspaceCtx.slots.register({
         name: 'sidebar.workspaces.session.menu.item',
         id: 'polish-open-folder',
         order: 460,
         inject: () => ({ configForms, openFolder, workspaces: workspaceCtx.get('workspaces') }),
       }, OpenFolderMenuItem))
+    }
+    // 0.4 moved the folder action out of the Session Remote and into the
+    // desktop-files Remote. Earlier Hosts still expose the Session methods, so
+    // keep a fallback row there and register only one of the two.
+    ctx.inject(['workspaces', 'remote', 'remote:desktopFiles'], (workspaceCtx) => {
+      registerOpenFolder(workspaceCtx, workspaceCtx.remote.desktopFiles)
+    })
+    ctx.inject(['workspaces', 'remote', 'remote.session'], (workspaceCtx) => {
+      const remote = workspaceCtx.remote.session
+      if (!supportsOpenWorkspaceFolder(remote)) return
+      registerOpenFolder(workspaceCtx, remote)
     })
     // Adding a workspace from GitHub goes through the Workspace service's own
     // create call — the same one the "+" menu makes once its folder picker
